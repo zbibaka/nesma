@@ -42,6 +42,10 @@ The alarm caught 8 of 9 wrong numbers. Sirocco's confidence at the same ask-agai
 to call on 21 cards. The cost is high: it asks again on more than half the cards. In 5 of the 9, both models heard the same
 number at the point of the mistake, so some may have been misread aloud; those labels are being checked.
 
+The test also exposed missing spellings in the Number Fixer (أربع آلاف was read as 1000; ستتاعش, ثلاثون and تسعمئة were
+unknown). After fixing them: Sirocco is right on 13 of 21, and the alarm catches 6 of 8, with 5 needless. It misses one more
+because one of its catches was only that Fixer bug on fihrIA's side. The pilot results do not change.
+
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).
 
