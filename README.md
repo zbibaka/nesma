@@ -16,6 +16,21 @@ nesma("خمسة وربعين، ستة وسبعين", "amount")   # ("4576", "rea
 nesma("خمسة وربعين، ستة وسبعين", "card")     # ("4576", "ask again")
 ```
 
+**Experimental, off by default: card alarm.** Give Nesma what a second speech model
+([fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B)) heard on the same clip. For cards, if the two numbers
+differ, it asks again. Other numbers ignore it.
+
+```python
+nesma(sirocco_text, "card", second_text=fihria_text)
+```
+
+| Pilot, phone audio, 58 clips | Read back | of those, wrong | Asks again | of those, needless |
+|---|---|---|---|---|
+| Nesma v1 | 56 | 4 | 2 | 0 |
+| Nesma v1 + card alarm | 49 | **0** | 9 | 3 |
+
+The alarm's rule was tuned on these same clips, so this is optimistic until it is tested on new card recordings.
+
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).
 
@@ -68,7 +83,7 @@ invents a whole greeting, and on cards it often adds "06" or "00:00" in front.
 | All 58 clips (6 wrong) | 19 (33%) | 13 | 0 | 3 |
 | Cards only, 22 clips (5 wrong) | 8 (36%) | 3 | 0 | 3 |
 
-This rule was written after seeing these clips, so the scores are optimistic, and it is not part of v1 yet. It changes nothing
+This rule was written after seeing these clips, so the scores are optimistic. It is in `nesma.py` for cards only, as an experimental option. It changes nothing
 on the public clips, which have no long numbers. It needs new card recordings to confirm it.
 
 ## Run

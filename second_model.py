@@ -16,16 +16,14 @@ import numpy as np
 
 from error_score import OUT, let_through, load
 from labels import truth
-from nesma import LENGTH
+from nesma import LENGTH, nesma, same_number
 from number_fixer import fix
 
 
 def ask_again(sirocco_text, second_text, kind=None, ignore_front=False):
     got, second = fix(sirocco_text), fix(second_text)
-    if ignore_front and len(got) >= 8:
-        second = second[-len(got):]
     lo, hi = LENGTH.get(kind, (0, 99))
-    return got != second or not lo <= len(got) <= hi
+    return not (same_number(got, second) if ignore_front else got == second) or not lo <= len(got) <= hi
 
 
 def main():
@@ -51,6 +49,12 @@ def main():
                 m = kinds == k
                 print(f"    {k:6s} {m.sum()} clips, {int(wrong[m].sum())} wrong: asks {ask[m].sum()}, needless"
                       f" {int((ask & m & (wrong == 0)).sum())}, let through {int(wrong[m & ~ask].sum())}")
+    print("Nesma on jedda, all kinds:")
+    for name, alarm in (("without the card alarm", False), ("with the card alarm", True)):
+        res = [(*nesma(s["text"], k, second["jedda", s["id"]] if alarm else None), t) for s, t, k in sets["jedda"]]
+        back = [d == t for d, action, t in res if action == "read back"]
+        print(f"  {name}: reads back {len(back)}, {sum(back)} right, {len(back) - sum(back)} wrong"
+              f" | asks again on {len(res) - len(back)}, needless {sum(d == t for d, action, t in res if action != 'read back')}")
     none = [t for (s, _), t in second.items() if s == "nonumber"]
     print(f"no-number clips: fihrIA finds a number in {sum(bool(fix(t)) for t in none)} of {len(none)}")
 
