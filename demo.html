@@ -246,11 +246,12 @@ async function process(blob, spoken = false) {
     $("msg").textContent = "Both models are listening…"; $("verdict").textContent = "Waiting for the two models.";
     const [s, f] = await Promise.all([ask("sirocco", wav), ask("fihria", wav)]);
     if (!s) throw new Error("Sirocco did not answer. Try again.");
-    const n = await post("/api/nesma", JSON.stringify({ kind, sirocco: s.text, fihria: f ? f.text : null }));
+    const n = await post("/api/nesma", JSON.stringify({ kind, sirocco: s.text, fihria: f ? f.text : null, confidence: s.confidence }));
     if (f) showDiff(s.digits, f.digits);
     step(!!n.digits, "Words to digits", group(n.digits) || "no number found");
     step(n.count_ok, "Count the digits", `${n.digits.length}, expected ${n.lo === n.hi ? n.lo : n.lo + " to " + n.hi}`);
     step(n.same, "Compare the two", kind !== "card" ? "not used: the alarm is for cards only" : n.same === null ? "fihrIA did not answer, so the alarm is off" : n.same ? "both heard the same number" : "they heard different numbers");
+    step(n.sure, "Is Sirocco sure?", `${Math.round(s.confidence * 100)}%, ` + (n.sure === null ? "not used: this check is for cards only" : `needs at least ${n.min_conf * 100}%`));
     const good = n.action === "read back", v = $("verdict");
     v.className = good ? "ok" : "no";
     v.replaceChildren(el("strong", good ? "Read it back to the caller" : "Ask the caller to repeat"),
@@ -266,8 +267,8 @@ function lock() {  // while recording, only the Stop button works
 }
 
 function showScore(s) {
-  $("score").textContent = !s.saved ? "Saved recordings: none yet. Save every number you read correctly, not only the interesting ones."
-    : `Saved recordings: ${s.saved}. Cards: ${s.cards}. On those cards, wrong numbers: ${s.wrong}, caught: ${s.caught}, asked again for nothing: ${s.needless}.`;
+  $("score").textContent = !s.saved ? "New recordings since the last rule change: none yet. Earlier ones are kept, but they helped make the rule, so they are no longer a test. Save every number you read correctly, not only the interesting ones."
+    : `New recordings since the last rule change: ${s.saved}. Cards: ${s.cards}. On those cards, wrong numbers: ${s.wrong}, caught: ${s.caught}, asked again for nothing: ${s.needless}.`;
 }
 $("save").onclick = async () => {
   if (!lastWav) return;

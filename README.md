@@ -21,7 +21,7 @@ nesma("خمسة وربعين، ستة وسبعين", "card")     # ("4576", "ask
 differ, it asks again. Other numbers ignore it.
 
 ```python
-nesma(sirocco_text, "card", second_text=fihria_text)
+nesma(sirocco_text, "card", second_text=fihria_text, confidence=sirocco_confidence)
 ```
 
 | Pilot, phone audio, 58 clips | Read back | of those, wrong | Asks again | of those, needless |
@@ -47,6 +47,11 @@ heard the same other number, the speaker listened again and had misread 4 of 5. 
 - The one miss is a real shared mistake: both models heard 30 instead of 32. The first run caught it only by luck, through a
   Number Fixer gap.
 - Only the clips where both models agreed against the label were re-checked, which favours the models a little.
+
+**Second card check, also experimental: Sirocco under 60% sure → ask again.** It covers the case above, where both models make
+the same mistake. On the 20 fresh cards it catches that one (9 read back, 0 wrong) with no extra needless ask, and changes
+nothing on the pilot clips. It was chosen after seeing those cards, so it needs new ones; the demo now scores only
+recordings saved after this rule.
 
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).

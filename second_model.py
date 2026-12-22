@@ -50,8 +50,8 @@ def main():
                 print(f"    {k:6s} {m.sum()} clips, {int(wrong[m].sum())} wrong: asks {ask[m].sum()}, needless"
                       f" {int((ask & m & (wrong == 0)).sum())}, let through {int(wrong[m & ~ask].sum())}")
     print("Nesma on jedda, all kinds:")
-    for name, alarm in (("without the card alarm", False), ("with the card alarm", True)):
-        res = [(*nesma(s["text"], k, second["jedda", s["id"]] if alarm else None), t) for s, t, k in sets["jedda"]]
+    for name, alarm, sure in (("without the card alarm", False, False), ("with the card alarm", True, False), ("card alarm + confidence", True, True)):
+        res = [(*nesma(s["text"], k, second["jedda", s["id"]] if alarm else None, s["confidence"] if sure else None), t) for s, t, k in sets["jedda"]]
         back = [d == t for d, action, t in res if action == "read back"]
         print(f"  {name}: reads back {len(back)}, {sum(back)} right, {len(back) - sum(back)} wrong"
               f" | asks again on {len(res) - len(back)}, needless {sum(d == t for d, action, t in res if action != 'read back')}")

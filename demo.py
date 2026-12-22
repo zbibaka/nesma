@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import second_model_modal
 import sirocco_modal
-from nesma import LENGTH, nesma, same_number
+from nesma import LENGTH, MIN_CONF, nesma, same_number
 from number_fixer import fix
 
 PORT, IDLE, MAX_BODY = 8710, 300, 2_000_000  # MAX_BODY: about 60 s of 16 kHz audio
@@ -29,6 +29,7 @@ state = {"sirocco": "loading", "fihria": "loading"}
 last = {"sirocco": 0.0, "fihria": 0.0}
 models = {}
 SAVED = Path(__file__).parent / "out" / "demo"
+RULE_SINCE = "2026-12-22T21:25"  # update when the card rule changes: older recordings helped make it, so they are not a test
 recent = {}  # (recording, model) -> full model output, so Save stores exactly what was shown
 save_lock = threading.Lock()
 
@@ -62,12 +63,13 @@ def hear(name, wav):
     return out
 
 
-def decide(kind, text, second):
-    digits, action = nesma(text, kind, second)
+def decide(kind, text, second, confidence=None):
+    digits, action = nesma(text, kind, second, confidence)
     lo, hi = LENGTH[kind]
     alarm = kind == "card" and second is not None
     return {"digits": digits, "action": action, "lo": lo, "hi": hi, "count_ok": lo <= len(digits) <= hi,
-            "same": same_number(digits, fix(second)) if alarm else None}
+            "same": same_number(digits, fix(second)) if alarm else None, "min_conf": MIN_CONF,
+            "sure": confidence >= MIN_CONF if kind == "card" and confidence is not None else None}
 
 
 def saved_rows():
@@ -94,9 +96,9 @@ def save(kind, digits, wav):
 
 
 def score():
-    """How Nesma with the card alarm does on the saved recordings."""
-    rows = saved_rows()
-    cards = [(r["digits"], decide("card", r["sirocco"]["text"], r["fihria"]["text"])) for r in rows
+    """How Nesma with both card checks does on the recordings saved since the rule was fixed."""
+    rows = [r for r in saved_rows() if r["saved_at"] >= RULE_SINCE]
+    cards = [(r["digits"], decide("card", r["sirocco"]["text"], r["fihria"]["text"], r["sirocco"]["confidence"])) for r in rows
              if r["kind"] == "card" and r["fihria"] and len(r["digits"]) == 16]  # a card misread aloud can have 17 digits
     wrong = [d["action"] for t, d in cards if d["digits"] != t]
     return {"saved": len(rows), "cards": len(cards), "wrong": len(wrong), "caught": wrong.count("ask again"),
@@ -167,9 +169,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, save(q["kind"], digits, body))
             if self.path == "/api/nesma":
                 q = json.loads(body)
-                if q.get("kind") not in LENGTH or not isinstance(q.get("sirocco"), str) or not isinstance(q.get("fihria"), str | None):
+                if q.get("kind") not in LENGTH or not isinstance(q.get("sirocco"), str) or not isinstance(q.get("fihria"), str | None) \
+                        or not isinstance(q.get("confidence"), int | float | None):
                     return self.send(400, {"error": "bad request"})
-                return self.send(200, decide(q["kind"], q["sirocco"], q["fihria"]))
+                return self.send(200, decide(q["kind"], q["sirocco"], q["fihria"], q.get("confidence")))
             self.send(404, {"error": "not found"})
         except Exception as e:  # noqa: BLE001 - the page shows it
             print(f"{self.path}: {type(e).__name__}: {e}")
@@ -199,6 +202,7 @@ def main():
 
 if __name__ == "__main__":
     card = "1234 5678 9012 3456"
-    assert decide("card", card, "06 " + card) == {"digits": card.replace(" ", ""), "action": "read back", "lo": 16, "hi": 16, "count_ok": True, "same": True}
+    d = decide("card", card, "06 " + card, 0.5)
+    assert d["same"] and d["count_ok"] and d["sure"] is False and d["action"] == "ask again"
     assert decide("card", card, "1234 5678 9012 3457")["same"] is False and decide("card", card, None)["same"] is None
     main()
