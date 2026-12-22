@@ -31,20 +31,22 @@ nesma(sirocco_text, "card", second_text=fihria_text)
 
 The alarm's rule was tuned on these same clips, so this is optimistic.
 
-**Fresh test (code of ebb6d6d, one speaker, 21 new card recordings made with the demo):**
+**Fresh test (one speaker, new card recordings made with the demo).** 21 cards, scored as actually spoken: where both models
+heard the same other number, the speaker listened again and had misread 4 of 5. One of those had 17 digits, so it is left out
+(Nesma asked again, as it should). The other 20:
 
 | | Read back | of those, wrong | Asks again | of those, needless |
 |---|---|---|---|---|
-| Nesma v1 | 18 | 6 | 3 | 0 |
-| Nesma v1 + card alarm | 9 | **1** | 12 | 4 |
+| Code as tested (ebb6d6d), no alarm | 18 | 5 | 2 | 0 |
+| Code as tested (ebb6d6d), card alarm | 9 | **0** | 11 | 4 |
+| After Number Fixer spelling fixes, no alarm | 18 | 4 | 2 | 0 |
+| After Number Fixer spelling fixes, card alarm | 10 | **1** | 10 | 5 |
 
-The alarm caught 8 of 9 wrong numbers. Sirocco's confidence at the same ask-again rate lets 2 through instead of 1, too close
-to call on 21 cards. The cost is high: it asks again on more than half the cards. In 5 of the 9, both models heard the same
-number at the point of the mistake, so some may have been misread aloud; those labels are being checked.
-
-The test also exposed missing spellings in the Number Fixer (أربع آلاف was read as 1000; ستتاعش, ثلاثون and تسعمئة were
-unknown). After fixing them: Sirocco is right on 13 of 21, and the alarm catches 6 of 8, with 5 needless. It misses one more
-because one of its catches was only that Fixer bug on fihrIA's side. The pilot results do not change.
+- The alarm catches most wrong cards but asks again on half of them.
+- It is **not clearly better than Sirocco's own confidence** here: at the same ask-again rate, confidence also lets 1 through.
+- The one miss is a real shared mistake: both models heard 30 instead of 32. The first run caught it only by luck, through a
+  Number Fixer gap.
+- Only the clips where both models agreed against the label were re-checked, which favours the models a little.
 
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).

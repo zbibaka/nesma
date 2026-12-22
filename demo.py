@@ -96,7 +96,8 @@ def save(kind, digits, wav):
 def score():
     """How Nesma with the card alarm does on the saved recordings."""
     rows = saved_rows()
-    cards = [(r["digits"], decide("card", r["sirocco"]["text"], r["fihria"]["text"])) for r in rows if r["kind"] == "card" and r["fihria"]]
+    cards = [(r["digits"], decide("card", r["sirocco"]["text"], r["fihria"]["text"])) for r in rows
+             if r["kind"] == "card" and r["fihria"] and len(r["digits"]) == 16]  # a card misread aloud can have 17 digits
     wrong = [d["action"] for t, d in cards if d["digits"] != t]
     return {"saved": len(rows), "cards": len(cards), "wrong": len(wrong), "caught": wrong.count("ask again"),
             "needless": sum(d["digits"] == t and d["action"] == "ask again" for t, d in cards)}
