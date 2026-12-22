@@ -92,6 +92,11 @@ python number_fixer.py     # self-check, no dependencies
 python nesma.py            # self-check
 python score_baseline.py   # needs the recordings' outputs
 python error_score.py      # needs numpy and the same outputs
+python demo.py             # live demo at http://localhost:8710, needs ffmpeg and a Modal login
 ```
 The recordings and transcripts are not in this repo, apart from a few test sentences with made-up numbers. `sirocco_modal.py` runs Sirocco on a Modal GPU.
 Check Sirocco's own licence before using it.
+
+**Live demo:** read out the random number on the page and watch what Sirocco hears, what fihrIA hears and what Nesma decides.
+It runs on your machine only, turns the voice into phone-quality sound like the test clips, and saves nothing. It uses two
+Modal GPUs while open; stop it with Ctrl+C. They also switch off after 5 idle minutes.

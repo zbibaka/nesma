@@ -28,10 +28,14 @@ app = modal.App("nesma-second-model", image=image)
 class Fihria:
     @modal.enter()
     def load(self):
+        from functools import partial
         import torch
         from qwen_asr import Qwen3ASRModel
         self.model = Qwen3ASRModel.from_pretrained("/model", dtype=torch.bfloat16, device_map="cuda:0",
                                                    max_inference_batch_size=16, max_new_tokens=256)
+        # qwen-asr 0.0.6 waits for another model's end token, so every clip ran to 256 tokens (known issue on the model card)
+        m = self.model.model
+        m.generate = partial(m.generate, eos_token_id=self.model.processor.tokenizer.eos_token_id)
 
     @modal.method()
     def run(self, items: list[dict]) -> list[dict]:
