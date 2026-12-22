@@ -1,0 +1,10 @@
+# Only the Nesma code is public-safe. Audio, transcripts and speaker data never go in: everything is ignored unless listed.
+/*
+!/.gitignore
+!/README.md
+!/nesma.py
+!/number_fixer.py
+!/labels.py
+!/error_score.py
+!/score_baseline.py
+!/sirocco_modal.py
