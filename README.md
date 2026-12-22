@@ -18,20 +18,21 @@ nesma("خمسة وربعين، ستة وسبعين", "card")     # ("4576", "ask
 
 **Experimental, off by default: card alarm.** Give Nesma what a second speech model
 ([fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B)) heard on the same clip. For cards, if the two numbers
-differ, it asks again. Other numbers ignore it.
+differ, the action is `"check"`: read the number back and have the caller confirm only the groups of 4 where they differ
+(`doubtful(digits, second_digits)`), instead of repeating all 16 digits. Other numbers ignore it.
 
 ```python
 nesma(sirocco_text, "card", second_text=fihria_text, confidence=sirocco_confidence)
 ```
 
-| Pilot, phone audio, 58 clips | Read back | of those, wrong | Asks again | of those, needless |
+| Pilot, phone audio, 58 clips | Read back | of those, wrong | Stopped (check or ask again) | of those, needless |
 |---|---|---|---|---|
 | Nesma v1 | 56 | 4 | 2 | 0 |
 | Nesma v1 + card alarm | 49 | **0** | 9 | 3 |
 
 The alarm's rule was tuned on these same clips, so this is optimistic.
 
-**Fresh test (one speaker, new card recordings made with the demo).** 21 cards, scored as actually spoken: where both models
+**Fresh test 1 (one speaker, new card recordings made with the demo).** 21 cards, scored as actually spoken: where both models
 heard the same other number, the speaker listened again and had misread 4 of 5. One of those had 17 digits, so it is left out
 (Nesma asked again, as it should). The other 20:
 
@@ -50,8 +51,42 @@ heard the same other number, the speaker listened again and had misread 4 of 5. 
 
 **Second card check, also experimental: Sirocco under 60% sure → ask again.** It covers the case above, where both models make
 the same mistake. On the 20 fresh cards it catches that one (9 read back, 0 wrong) with no extra needless ask, and changes
-nothing on the pilot clips. It was chosen after seeing those cards, so it needs new ones; the demo now scores only
-recordings saved after this rule.
+nothing on the pilot clips. It was chosen after seeing those cards.
+
+**Fresh test 2: the rule above, unchanged (a37c0f0), on 31 newer cards, same speaker.** Labels corrected by ear: the speaker
+listened again, without knowing which number was on the page, to every card Sirocco got "wrong", and had misread 3 of 8.
+Sirocco was right on 25, fihrIA on 13.
+
+| | Read back | of those, wrong | Asks again | of those, needless |
+|---|---|---|---|---|
+| No second model, no confidence | 30 | 5 | 1 | 0 |
+| Alarm + 60% check, as tested | 12 | **0** | 19 | **13** |
+
+- No wrong number got through, but asking for all 16 digits again on 19 of 31 cards is too much for a caller.
+- Listening to fihrIA only when Sirocco is under 85% sure cuts needless asks to 6 but lets 2 of 6 wrong cards through (4 of 11 on
+  the 42 older cards): Sirocco is just as sure of its mistakes.
+
+**So the alarm no longer asks for the whole number.** `"check"` confirms only the groups where the two models differ. Replayed
+on all 73 cards (after one Number Fixer fix, "تناين" = 2), so not a fresh test:
+
+| 73 cards, 16 wrong | Read back normally | Check a part | Repeat all 16 digits |
+|---|---|---|---|
+| Sirocco right (57) | 35 | 22 | **0** |
+| Sirocco wrong (16) | **0** | 10 | 6 |
+
+- In all 10 wrong cards sent to "check", the doubtful groups contained the mistake. Of the 32 checks, 19 ask about one group,
+  8 about two, 1 about three and 4 about all four.
+- Not tested: whether real callers correct a wrong group when asked. The demo scores only recordings saved after this rule.
+
+**Lead, not in the code: ask Sirocco again instead of fihrIA.** Sirocco also heard each clip at 0.8x, 0.9x and 1.1x speed and with
+high sounds cut. "Check" the groups where any of the four answers differs. Same 73 cards, explored after seeing them:
+
+| Source of doubt | Sirocco right (57): needless checks | Sirocco wrong (16): read back with no warning |
+|---|---|---|
+| fihrIA (in the code) | 22 | **0** |
+| Sirocco on 4 changed copies | **11** | 2 (and 1 check points at the wrong group) |
+
+It needs no second model, but four more Sirocco runs per card; the added delay was not measured.
 
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).

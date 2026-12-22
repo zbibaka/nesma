@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import second_model_modal
 import sirocco_modal
-from nesma import LENGTH, MIN_CONF, nesma, same_number
+from nesma import LENGTH, MIN_CONF, doubtful, nesma, same_number
 from number_fixer import fix
 
 PORT, IDLE, MAX_BODY = 8710, 300, 2_000_000  # MAX_BODY: about 60 s of 16 kHz audio
@@ -29,7 +29,7 @@ state = {"sirocco": "loading", "fihria": "loading"}
 last = {"sirocco": 0.0, "fihria": 0.0}
 models = {}
 SAVED = Path(__file__).parent / "out" / "demo"
-RULE_SINCE = "2026-12-22T21:25"  # update when the card rule changes: older recordings helped make it, so they are not a test
+RULE_SINCE = "2026-12-22T22:05"  # update when the card rule changes: older recordings helped make it, so they are not a test
 recent = {}  # (recording, model) -> full model output, so Save stores exactly what was shown
 save_lock = threading.Lock()
 
@@ -68,7 +68,7 @@ def decide(kind, text, second, confidence=None):
     lo, hi = LENGTH[kind]
     alarm = kind == "card" and second is not None
     return {"digits": digits, "action": action, "lo": lo, "hi": hi, "count_ok": lo <= len(digits) <= hi,
-            "same": same_number(digits, fix(second)) if alarm else None, "min_conf": MIN_CONF,
+            "same": same_number(digits, fix(second)) if alarm else None, "doubtful": doubtful(digits, fix(second)) if alarm else [], "min_conf": MIN_CONF,
             "sure": confidence >= MIN_CONF if kind == "card" and confidence is not None else None}
 
 
@@ -100,9 +100,9 @@ def score():
     rows = [r for r in saved_rows() if r["saved_at"] >= RULE_SINCE]
     cards = [(r["digits"], decide("card", r["sirocco"]["text"], r["fihria"]["text"], r["sirocco"]["confidence"])) for r in rows
              if r["kind"] == "card" and r["fihria"] and len(r["digits"]) == 16]  # a card misread aloud can have 17 digits
-    wrong = [d["action"] for t, d in cards if d["digits"] != t]
-    return {"saved": len(rows), "cards": len(cards), "wrong": len(wrong), "caught": wrong.count("ask again"),
-            "needless": sum(d["digits"] == t and d["action"] == "ask again" for t, d in cards)}
+    count = lambda action, right=None: sum(d["action"] == action and right in (None, d["digits"] == t) for t, d in cards)
+    return {"saved": len(rows), "cards": len(cards), "wrong": sum(d["digits"] != t for t, d in cards), "repeat": count("ask again"),
+            "needless": count("ask again", True), "check": count("check"), "missed": count("read back", False)}
 
 
 def silence():
@@ -204,5 +204,6 @@ if __name__ == "__main__":
     card = "1234 5678 9012 3456"
     d = decide("card", card, "06 " + card, 0.5)
     assert d["same"] and d["count_ok"] and d["sure"] is False and d["action"] == "ask again"
-    assert decide("card", card, "1234 5678 9012 3457")["same"] is False and decide("card", card, None)["same"] is None
+    d = decide("card", card, "1234 5678 9012 3457")
+    assert d["same"] is False and d["action"] == "check" and d["doubtful"] == [3] and decide("card", card, None)["same"] is None
     main()

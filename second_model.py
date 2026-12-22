@@ -53,8 +53,9 @@ def main():
     for name, alarm, sure in (("without the card alarm", False, False), ("with the card alarm", True, False), ("card alarm + confidence", True, True)):
         res = [(*nesma(s["text"], k, second["jedda", s["id"]] if alarm else None, s["confidence"] if sure else None), t) for s, t, k in sets["jedda"]]
         back = [d == t for d, action, t in res if action == "read back"]
-        print(f"  {name}: reads back {len(back)}, {sum(back)} right, {len(back) - sum(back)} wrong"
-              f" | asks again on {len(res) - len(back)}, needless {sum(d == t for d, action, t in res if action != 'read back')}")
+        ask = {a: [d == t for d, action, t in res if action == a] for a in ("check", "ask again")}
+        print(f"  {name}: reads back {len(back)}, {len(back) - sum(back)} wrong | checks a part on {len(ask['check'])}, needless"
+              f" {sum(ask['check'])} | asks again on {len(ask['ask again'])}, needless {sum(ask['ask again'])}")
     none = [t for (s, _), t in second.items() if s == "nonumber"]
     print(f"no-number clips: fihrIA finds a number in {sum(bool(fix(t)) for t in none)} of {len(none)}")
 

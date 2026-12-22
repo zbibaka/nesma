@@ -9,14 +9,14 @@
   color-scheme: light;
   --surface-0: #f6f6f4; --surface-1: #ffffff; --line: #e3e3e0; --chip: #f0f0ee;
   --text-primary: #191919; --text-secondary: #5f5f5f;
-  --accent: #1f6fc9; --good: #0a7d1c; --good-bg: #e3f4e5; --critical: #c42f30; --bad-bg: #fde2e2; --warn: #8a5a00;
+  --accent: #1f6fc9; --good: #0a7d1c; --good-bg: #e3f4e5; --critical: #c42f30; --bad-bg: #fde2e2; --warn: #8a5a00; --warn-bg: #fdf0d2;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --surface-0: #111111; --surface-1: #191919; --line: #2c2c2c; --chip: #242424;
     --text-primary: #efefef; --text-secondary: #a3a3a3;
-    --accent: #5aa5f2; --good: #3fc653; --good-bg: #16301a; --critical: #f07c7d; --bad-bg: #4a1f1f; --warn: #fbb315;
+    --accent: #5aa5f2; --good: #3fc653; --good-bg: #16301a; --critical: #f07c7d; --bad-bg: #4a1f1f; --warn: #fbb315; --warn-bg: #3d2f0c;
   }
 }
 * { box-sizing: border-box; }
@@ -55,7 +55,8 @@ ol.guesses .chosen { font-weight: 700; }
 @media (max-width: 560px) { .step { grid-template-columns: 24px 1fr; } .step > :last-child { grid-column: 2; } }
 .ok { color: var(--good); } .no { color: var(--critical); }
 #verdict { margin-top: 14px; border-radius: 8px; padding: 14px; background: var(--chip); }
-#verdict.ok { background: var(--good-bg); } #verdict.no { background: var(--bad-bg); }
+#verdict.ok { background: var(--good-bg); } #verdict.no { background: var(--bad-bg); } #verdict.check { background: var(--warn-bg); }
+#verdict mark { background: none; color: var(--warn); font-weight: 700; text-decoration: underline; }
 #savebar { margin-top: 14px; } #savebar[hidden] { display: none; }
 #verdict strong { font-size: 18px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); margin-right: 6px; }
@@ -248,14 +249,20 @@ async function process(blob, spoken = false) {
     if (!s) throw new Error("Sirocco did not answer. Try again.");
     const n = await post("/api/nesma", JSON.stringify({ kind, sirocco: s.text, fihria: f ? f.text : null, confidence: s.confidence }));
     if (f) showDiff(s.digits, f.digits);
+    const groups = n.digits.match(/.{1,4}/g) || [], parts = n.doubtful.map(i => groups[i]);
     step(!!n.digits, "Words to digits", group(n.digits) || "no number found");
     step(n.count_ok, "Count the digits", `${n.digits.length}, expected ${n.lo === n.hi ? n.lo : n.lo + " to " + n.hi}`);
-    step(n.same, "Compare the two", kind !== "card" ? "not used: the alarm is for cards only" : n.same === null ? "fihrIA did not answer, so the alarm is off" : n.same ? "both heard the same number" : "they heard different numbers");
+    step(n.same, "Compare the two", kind !== "card" ? "not used: the alarm is for cards only" : n.same === null ? "fihrIA did not answer, so the alarm is off" : n.same ? "both heard the same number" : "they differ at " + parts.join(" and "));
     step(n.sure, "Is Sirocco sure?", `${Math.round(s.confidence * 100)}%, ` + (n.sure === null ? "not used: this check is for cards only" : `needs at least ${n.min_conf * 100}%`));
-    const good = n.action === "read back", v = $("verdict");
-    v.className = good ? "ok" : "no";
-    v.replaceChildren(el("strong", good ? "Read it back to the caller" : "Ask the caller to repeat"),
-      el("div", good ? `قلتي ${group(n.digits)}، واش صحيح؟` : "سمح ليا، عاود ليا الرقم عافاك.", "ar"),
+    const v = $("verdict"), number = el("div", "", "digits");
+    groups.forEach((g, i) => number.append(n.doubtful.includes(i) ? el("mark", g) : g, " "));
+    const [cls, title, say] = {
+      "read back": ["ok", "Read it back to the caller", `قلتي ${group(n.digits)}، واش صحيح؟`],
+      "check": ["check", parts.length < 4 ? `Read it back and check only ${parts.join(" and ")}` : "Read it back slowly, part by part", `قلتي ${group(n.digits)}. واش هادي صحيحة: ${parts.join("، ")}؟`],
+      "ask again": ["no", "Ask the caller to repeat it all", "سمح ليا، عاود ليا الرقم عافاك."],
+    }[n.action];
+    v.className = cls;
+    v.replaceChildren(el("strong", title), ...(n.action === "check" ? [number] : []), el("div", say, "ar"),
       el("div", n.digits === target ? "Sirocco + Nesma got the number on the page right." : `Not the number on the page (${group(target)}).`, "small"));
     $("msg").textContent = "";
     if (spoken) { lastWav = wav; $("readback").textContent = group(target); $("savebar").hidden = false; }  // a sound file has no known number
@@ -268,7 +275,7 @@ function lock() {  // while recording, only the Stop button works
 
 function showScore(s) {
   $("score").textContent = !s.saved ? "New recordings since the last rule change: none yet. Earlier ones are kept, but they helped make the rule, so they are no longer a test. Save every number you read correctly, not only the interesting ones."
-    : `New recordings since the last rule change: ${s.saved}. Cards: ${s.cards}. On those cards, wrong numbers: ${s.wrong}, caught: ${s.caught}, asked again for nothing: ${s.needless}.`;
+    : `New recordings since the last rule change: ${s.saved}. Cards: ${s.cards}, of which Sirocco got ${s.wrong} wrong. Full repeats: ${s.repeat} (needless: ${s.needless}). Short checks: ${s.check}. Wrong numbers with no warning: ${s.missed}.`;
 }
 $("save").onclick = async () => {
   if (!lastWav) return;
