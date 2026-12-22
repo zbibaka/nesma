@@ -2,10 +2,13 @@
 
     python demo.py        # then open http://localhost:8710   (Ctrl+C stops it and the GPUs)
 
-Needs ffmpeg and a Modal login. The page runs on this laptop only. The voice goes to two temporary Modal GPUs and is not saved anywhere.
+Needs ffmpeg and a Modal login. The page runs on this laptop only. The voice goes to two temporary Modal GPUs. It is kept only when
+"Save" is pressed, in out/demo/ on this laptop: new recordings with a known number, a fresh test for the card alarm
+(its rule was on GitHub before the first one). Once used to tune the alarm, they no longer count as a fresh test.
 Two GPUs, not one: the two models need different versions of the same library (transformers). They shut down after
 5 idle minutes and wake up by themselves on the next recording.
 """
+import hashlib
 import json
 import subprocess
 import sys
@@ -13,6 +16,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import second_model_modal
 import sirocco_modal
@@ -24,6 +28,9 @@ HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 state = {"sirocco": "loading", "fihria": "loading"}
 last = {"sirocco": 0.0, "fihria": 0.0}
 models = {}
+SAVED = Path(__file__).parent / "out" / "demo"
+recent = {}  # (recording, model) -> full model output, so Save stores exactly what was shown
+save_lock = threading.Lock()
 
 
 def to_phone(wav):
@@ -35,6 +42,7 @@ def to_phone(wav):
 def hear(name, wav):
     if name not in models:
         raise RuntimeError("the models are still starting, try again in a minute")
+    key = (hashlib.sha256(wav).hexdigest()[:16], name)
     wav = to_phone(wav)
     item = {"set": "demo", "id": "demo", "audio_key": "demo", "digits": False, "wav": wav}
     t = time.time()
@@ -44,6 +52,9 @@ def hear(name, wav):
         state[name] = f"error: {type(e).__name__}"
         raise
     state[name], last[name] = "ready", time.time()
+    recent[key] = r
+    for old in list(recent)[:-20]:
+        recent.pop(old, None)
     out = {"text": r["text"], "digits": fix(r["text"]), "total_s": round(time.time() - t, 1)}
     if name == "sirocco":
         out |= {"confidence": r["confidence"], "seconds": r["seconds"],
@@ -57,6 +68,38 @@ def decide(kind, text, second):
     alarm = kind == "card" and second is not None
     return {"digits": digits, "action": action, "lo": lo, "hi": hi, "count_ok": lo <= len(digits) <= hi,
             "same": same_number(digits, fix(second)) if alarm else None}
+
+
+def saved_rows():
+    path = SAVED / "saved.jsonl"
+    return [json.loads(l) for l in path.open(encoding="utf-8")] if path.exists() else []
+
+
+def save(kind, digits, wav):
+    """Keep one recording. `digits` is the number that was on the page, never what a model heard."""
+    sha = hashlib.sha256(wav).hexdigest()[:16]
+    if (sha, "sirocco") not in recent:
+        raise ValueError("this recording was not analysed, record it again")
+    row = {"id": f"demo_{sha}", "origin": "demo", "kind": kind, "digits": digits, "audio": f"demo/phone/{sha}.wav",
+           "audio_clean": f"demo/clean/{sha}.wav", "saved_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "sirocco": recent[sha, "sirocco"], "fihria": recent.get((sha, "fihria"))}
+    with save_lock:
+        if all(r["id"] != row["id"] for r in saved_rows()):
+            for folder, data in (("clean", wav), ("phone", to_phone(wav))):
+                (SAVED / folder).mkdir(parents=True, exist_ok=True)
+                (SAVED / folder / f"{sha}.wav").write_bytes(data)
+            with (SAVED / "saved.jsonl").open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return score()
+
+
+def score():
+    """How Nesma with the card alarm does on the saved recordings."""
+    rows = saved_rows()
+    cards = [(r["digits"], decide("card", r["sirocco"]["text"], r["fihria"]["text"])) for r in rows if r["kind"] == "card" and r["fihria"]]
+    wrong = [d["action"] for t, d in cards if d["digits"] != t]
+    return {"saved": len(rows), "cards": len(cards), "wrong": len(wrong), "caught": wrong.count("ask again"),
+            "needless": sum(d["digits"] == t and d["action"] == "ask again" for t, d in cards)}
 
 
 def silence():
@@ -98,6 +141,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, Path(__file__).with_name("demo.html").read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/status":
             return self.send(200, {n: "asleep" if s == "ready" and time.time() - last[n] > IDLE else s for n, s in state.items()})
+        if self.path == "/api/saved":
+            return self.send(200, score())
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -111,6 +156,14 @@ class Handler(BaseHTTPRequestHandler):
                 if body[:4] != b"RIFF":
                     return self.send(400, {"error": "not a WAV file"})
                 return self.send(200, hear(self.path.rsplit("/", 1)[1], body))
+            url = urlsplit(self.path)
+            if url.path == "/api/save":
+                q = {k: v[0] for k, v in parse_qs(url.query).items()}
+                lo, hi = LENGTH.get(q.get("kind"), (1, 0))
+                digits = q.get("digits", "")
+                if body[:4] != b"RIFF" or not (digits.isascii() and digits.isdigit() and lo <= len(digits) <= hi):
+                    return self.send(400, {"error": "bad request"})
+                return self.send(200, save(q["kind"], digits, body))
             if self.path == "/api/nesma":
                 q = json.loads(body)
                 if q.get("kind") not in LENGTH or not isinstance(q.get("sirocco"), str) or not isinstance(q.get("fihria"), str | None):

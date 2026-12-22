@@ -56,6 +56,7 @@ ol.guesses .chosen { font-weight: 700; }
 .ok { color: var(--good); } .no { color: var(--critical); }
 #verdict { margin-top: 14px; border-radius: 8px; padding: 14px; background: var(--chip); }
 #verdict.ok { background: var(--good-bg); } #verdict.no { background: var(--bad-bg); }
+#savebar { margin-top: 14px; } #savebar[hidden] { display: none; }
 #verdict strong { font-size: 18px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); margin-right: 6px; }
 .dot.ready { background: var(--good); } .dot.error { background: var(--critical); } .dot.asleep { background: var(--text-secondary); }
@@ -110,13 +111,19 @@ ol.guesses .chosen { font-weight: 700; }
     <h2>Nesma decides</h2>
     <div id="steps"></div>
     <div id="verdict" class="muted" role="status">Waiting for a recording.</div>
+    <div id="savebar" class="row" hidden>
+      <span>Did you read <b id="readback"></b> exactly?</span>
+      <button id="save">Yes, save it</button>
+      <button id="skip">No, skip</button>
+    </div>
+    <div class="label" id="score"></div>
   </section>
-  <p class="small muted">Your voice is turned into phone-quality sound, goes to two temporary Modal GPUs, and is not saved. The card alarm is experimental.</p>
+  <p class="small muted">Your voice is turned into phone-quality sound, and goes to two temporary Modal GPUs. It is kept only if you press Save, on this laptop. Save only your own voice, or with the speaker's permission. The card alarm is experimental.</p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const MAX_S = 30;
-let kind = "card", target = "", recorder = null, opening = false, busy = false;
+let kind = "card", target = "", recorder = null, opening = false, busy = false, lastWav = null;
 
 const group = (d, k = kind) => k === "card" ? d.replace(/(.{4})(?=.)/g, "$1 ") : k === "ref" ? d.replace(/(.{2})(?=.)/g, "$1 ") : d;
 const rnd = n => Math.floor(Math.random() * n);
@@ -131,6 +138,7 @@ function clear() {
   for (const m of ["sirocco", "fihria"]) for (const p of ["text-", "digits-", "time-"]) $(p + m).textContent = "";
   $("conf").textContent = $("legend").textContent = ""; $("confbar").style.width = "0";
   $("guesses").replaceChildren(); $("steps").replaceChildren();
+  $("savebar").hidden = true; lastWav = null;
   $("verdict").className = "muted"; $("verdict").textContent = "Waiting for a recording.";
 }
 
@@ -167,7 +175,7 @@ async function startRec() {
   opening = true; lock();  // the browser may be asking for permission
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } }); }
-  catch { $("msg").textContent = "No microphone access. Allow it in the browser, or open this page in Chrome."; return; }
+  catch { $("msg").textContent = "This window has no microphone access. Open http://localhost:8710 in Chrome or Edge and allow the microphone."; return; }
   finally { opening = false; lock(); }
   const ctx = new AudioContext(), an = ctx.createAnalyser(), live = new Float32Array(an.fftSize), parts = [], t0 = Date.now();
   ctx.createMediaStreamSource(stream).connect(an);
@@ -177,7 +185,7 @@ async function startRec() {
     stream.getTracks().forEach(t => t.stop()); ctx.close();
     const type = recorder.mimeType; recorder = null; lock();
     $("rec").textContent = "Start speaking"; $("rec").classList.remove("on");
-    process(new Blob(parts, { type }));
+    process(new Blob(parts, { type }), true);
   };
   recorder.start(); clear(); lock();
   $("rec").textContent = "Stop"; $("rec").classList.add("on");
@@ -229,7 +237,7 @@ function step(ok, name, detail) {
   row.append(el("span", ok === null ? "–" : ok ? "✓" : "✗", ok === null ? "muted" : ok ? "ok" : "no"), el("b", name), el("span", detail));
   $("steps").append(row);
 }
-async function process(blob) {
+async function process(blob, spoken = false) {
   if (busy) return;
   busy = true; clear(); lock();
   try {
@@ -249,12 +257,29 @@ async function process(blob) {
       el("div", good ? `قلتي ${group(n.digits)}، واش صحيح؟` : "سمح ليا، عاود ليا الرقم عافاك.", "ar"),
       el("div", n.digits === target ? "Sirocco + Nesma got the number on the page right." : `Not the number on the page (${group(target)}).`, "small"));
     $("msg").textContent = "";
+    if (spoken) { lastWav = wav; $("readback").textContent = group(target); $("savebar").hidden = false; }  // a sound file has no known number
   } catch (e) { $("msg").textContent = e.message; $("verdict").textContent = "No decision."; }
   busy = false; lock(); status();
 }
 function lock() {  // while recording, only the Stop button works
   document.querySelectorAll("button, #file").forEach(b => b.disabled = busy || opening || (recorder && b.id !== "rec"));
 }
+
+function showScore(s) {
+  $("score").textContent = !s.saved ? "Saved recordings: none yet. Save every number you read correctly, not only the interesting ones."
+    : `Saved recordings: ${s.saved}. Cards: ${s.cards}. On those cards, wrong numbers: ${s.wrong}, caught: ${s.caught}, asked again for nothing: ${s.needless}.`;
+}
+$("save").onclick = async () => {
+  if (!lastWav) return;
+  busy = true; lock();
+  try {
+    showScore(await post(`/api/save?kind=${kind}&digits=${target}`, lastWav));
+    newTarget(); clear(); $("msg").textContent = "Saved. Here is the next number.";
+  } catch (e) { $("msg").textContent = "Not saved: " + e.message; }
+  busy = false; lock();
+};
+$("skip").onclick = () => { newTarget(); clear(); $("msg").textContent = "Skipped. Here is the next number."; };
+fetch("/api/saved").then(r => r.json()).then(showScore).catch(() => {});
 
 async function status() {
   try {

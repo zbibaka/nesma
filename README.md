@@ -98,5 +98,6 @@ The recordings and transcripts are not in this repo, apart from a few test sente
 Check Sirocco's own licence before using it.
 
 **Live demo:** read out the random number on the page and watch what Sirocco hears, what fihrIA hears and what Nesma decides.
-It runs on your machine only, turns the voice into phone-quality sound like the test clips, and saves nothing. It uses two
+It runs on your machine only and turns the voice into phone-quality sound like the test clips. A recording is kept only if you
+press Save (`out/demo/`, never in this repo); the page then scores the card alarm on the saved ones. It uses two
 Modal GPUs while open; stop it with Ctrl+C. They also switch off after 5 idle minutes.
