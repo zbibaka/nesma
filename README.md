@@ -29,7 +29,18 @@ nesma(sirocco_text, "card", second_text=fihria_text)
 | Nesma v1 | 56 | 4 | 2 | 0 |
 | Nesma v1 + card alarm | 49 | **0** | 9 | 3 |
 
-The alarm's rule was tuned on these same clips, so this is optimistic until it is tested on new card recordings.
+The alarm's rule was tuned on these same clips, so this is optimistic.
+
+**Fresh test (code of ebb6d6d, one speaker, 21 new card recordings made with the demo):**
+
+| | Read back | of those, wrong | Asks again | of those, needless |
+|---|---|---|---|---|
+| Nesma v1 | 18 | 6 | 3 | 0 |
+| Nesma v1 + card alarm | 9 | **1** | 12 | 4 |
+
+The alarm caught 8 of 9 wrong numbers. Sirocco's confidence at the same ask-again rate lets 2 through instead of 1, too close
+to call on 21 cards. The cost is high: it asks again on more than half the cards. In 5 of the 9, both models heard the same
+number at the point of the mistake, so some may have been misread aloud; those labels are being checked.
 
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).
