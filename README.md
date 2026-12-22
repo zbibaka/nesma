@@ -40,8 +40,8 @@ not transfer to real ones, so it is **not part of v1**. AUROC, higher is better,
 | | Sirocco's confidence | Error score |
 |---|---|---|
 | Synthetic clips | 0.70 | 0.94 |
-| Real public clips (8 wrong of 139) | 0.97 | 0.83 |
-| Pilot clips (6 wrong of 58) | 0.64 | 0.43 |
+| Real public clips (6 wrong of 139) | 0.96 | 0.81 |
+| Pilot clips (6 wrong of 58) | 0.64 | 0.45 |
 
 The pilot clips were looked at several times while building it, so this is not a clean held-out test.
 
@@ -55,8 +55,15 @@ ask-again rate on both sets. **It failed that test:**
 | Pilot clips (6 wrong of 58) | 27 (47%) | 21 | **0** | 3 |
 | Real public clips (8 wrong of 139) | 37 (27%) | 33 | 4 | **0** |
 
+After three Number Fixer bugs found on the public clips were fixed, that second row is 34 asks (24%), 32 needless, 4 of 6 let
+through, against 0 for confidence. The conclusion is the same.
+
 It catches every wrong number in the pilot but asks again on nearly half the calls. On clips of about a second it often
 invents a whole greeting, and on cards it often adds "06" or "00:00" in front.
+
+**Untested lead, found after seeing the result:** on long numbers, ignoring extra digits fihrIA adds in front gives 19 asks
+(33%), 13 needless, 0 of 6 let through on the pilot. On public clips of 2 s or more, fihrIA is nearly as good as Sirocco
+(31 against 32 of 33). It needs new recordings before anyone relies on it.
 
 ## Run
 ```
