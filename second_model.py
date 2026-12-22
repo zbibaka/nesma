@@ -8,6 +8,9 @@ Rule, fixed on 2026-12-22 before fihrIA was run on any clip:
 - Compared with Sirocco's own confidence at the SAME ask-again rate, and with the digit count alone.
 - It counts as working only if it lets through fewer wrong numbers than confidence on BOTH JEDDA and real dev.
 JEDDA was already used to build Nesma, so this is a pilot result either way.
+
+Rule 2 (ignore_front), added AFTER seeing rule 1's result on these same clips, so its score here is optimistic:
+fihrIA often adds "06" or "00:00" in front of long numbers; with 8+ digits, compare only the end of what it heard.
 """
 import numpy as np
 
@@ -17,10 +20,12 @@ from nesma import LENGTH
 from number_fixer import fix
 
 
-def ask_again(sirocco_text, second_text, kind=None):
-    got = fix(sirocco_text)
+def ask_again(sirocco_text, second_text, kind=None, ignore_front=False):
+    got, second = fix(sirocco_text), fix(second_text)
+    if ignore_front and len(got) >= 8:
+        second = second[-len(got):]
     lo, hi = LENGTH.get(kind, (0, 99))
-    return got != fix(second_text) or not lo <= len(got) <= hi
+    return got != second or not lo <= len(got) <= hi
 
 
 def main():
@@ -33,13 +38,19 @@ def main():
     for name, rows in sets.items():
         wrong = np.array([fix(s["text"]) != t for s, t, _ in rows], float)
         wrong2 = np.array([fix(second[name, s["id"]]) != t for s, t, _ in rows], float)
-        ask = np.array([ask_again(s["text"], second[name, s["id"]], k) for s, _, k in rows])
         length = np.array([ask_again(s["text"], s["text"], k) for s, _, k in rows])
-        conf = let_through(1 - np.array([s["confidence"] for s, _, _ in rows]), wrong, ask.mean())
+        risk = 1 - np.array([s["confidence"] for s, _, _ in rows])
         print(f"{name}: {len(rows)} clips | right: Sirocco {int((1 - wrong).sum())}, fihrIA {int((1 - wrong2).sum())}")
-        print(f"  asks again on {ask.sum()} ({ask.mean():.0%}), {int((ask & (wrong == 0)).sum())} of them needlessly")
-        print(f"  wrong numbers let through, of {int(wrong.sum())}: no alarm {int(wrong.sum())} | digit count {int(wrong[~length].sum())}"
-              f" | second model {int(wrong[~ask].sum())} | Sirocco confidence at the same rate {conf:.1f}")
+        print(f"  wrong numbers: {int(wrong.sum())} | let through by the digit count alone: {int(wrong[~length].sum())}")
+        kinds = np.array([k or "all" for _, _, k in rows])
+        for rule, front in (("rule 1, exact match", False), ("rule 2, ignore front digits", True)):
+            ask = np.array([ask_again(s["text"], second[name, s["id"]], k, front) for s, _, k in rows])
+            print(f"  {rule}: asks again on {ask.sum()} ({ask.mean():.0%}), {int((ask & (wrong == 0)).sum())} needless"
+                  f" | let through {int(wrong[~ask].sum())} | Sirocco confidence at the same rate {let_through(risk, wrong, ask.mean()):.1f}")
+            for k in sorted(set(kinds) - {"all"}):
+                m = kinds == k
+                print(f"    {k:6s} {m.sum()} clips, {int(wrong[m].sum())} wrong: asks {ask[m].sum()}, needless"
+                      f" {int((ask & m & (wrong == 0)).sum())}, let through {int(wrong[m & ~ask].sum())}")
     none = [t for (s, _), t in second.items() if s == "nonumber"]
     print(f"no-number clips: fihrIA finds a number in {sum(bool(fix(t)) for t in none)} of {len(none)}")
 
@@ -47,4 +58,8 @@ def main():
 if __name__ == "__main__":
     assert ask_again("خمسة وربعين", "ستة وربعين") and not ask_again("خمسة وربعين", "45")
     assert ask_again("خمسة وربعين", "45", "card")  # they agree, but a card has 16 digits
+    card = "1234 5678 9012 3456"
+    assert ask_again(card, "06 " + card, "card") and not ask_again(card, "06 " + card, "card", True)
+    assert ask_again(card, "06 1234 5678 9012 3457", "card", True) and ask_again(card, "9012 3456", "card", True)
+    assert ask_again("45", "645", "amount", True)  # short amounts still need an exact match
     main()

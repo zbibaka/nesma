@@ -61,9 +61,15 @@ through, against 0 for confidence. The conclusion is the same.
 It catches every wrong number in the pilot but asks again on nearly half the calls. On clips of about a second it often
 invents a whole greeting, and on cards it often adds "06" or "00:00" in front.
 
-**Untested lead, found after seeing the result:** on long numbers, ignoring extra digits fihrIA adds in front gives 19 asks
-(33%), 13 needless, 0 of 6 let through on the pilot. On public clips of 2 s or more, fihrIA is nearly as good as Sirocco
-(31 against 32 of 33). It needs new recordings before anyone relies on it.
+**Rule 2: ignore extra digits fihrIA adds in front of long numbers (8+ digits).** Same pilot clips:
+
+| | Asks again | Needlessly | Wrong let through | Sirocco's confidence, same rate |
+|---|---|---|---|---|
+| All 58 clips (6 wrong) | 19 (33%) | 13 | 0 | 3 |
+| Cards only, 22 clips (5 wrong) | 8 (36%) | 3 | 0 | 3 |
+
+This rule was written after seeing these clips, so the scores are optimistic, and it is not part of v1 yet. It changes nothing
+on the public clips, which have no long numbers. It needs new card recordings to confirm it.
 
 ## Run
 ```
