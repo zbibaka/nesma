@@ -45,6 +45,19 @@ not transfer to real ones, so it is **not part of v1**. AUROC, higher is better,
 
 The pilot clips were looked at several times while building it, so this is not a clean held-out test.
 
+## What did not work: a second model as the alarm
+`second_model.py`: [fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B) hears the same clip, and a different
+number means "ask again". The rule was committed before the run (f8b9a7b) and had to beat Sirocco's confidence at the same
+ask-again rate on both sets. **It failed that test:**
+
+| | Asks again | Needlessly | Wrong let through | Sirocco's confidence, same rate |
+|---|---|---|---|---|
+| Pilot clips (6 wrong of 58) | 27 (47%) | 21 | **0** | 3 |
+| Real public clips (8 wrong of 139) | 37 (27%) | 33 | 4 | **0** |
+
+It catches every wrong number in the pilot but asks again on nearly half the calls. On clips of about a second it often
+invents a whole greeting, and on cards it often adds "06" or "00:00" in front.
+
 ## Run
 ```
 python number_fixer.py     # self-check, no dependencies
