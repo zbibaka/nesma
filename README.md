@@ -131,6 +131,27 @@ On 40 clips with no number in them, neither one invented a number.
 - Some Number Fixer bugs were found on these same clips and fixed, so 90% is probably a little high.
 - On phone audio, 4 wrong numbers still have the right length. The read-back is there to catch them; it has not been tested with real callers.
 
+## Nesma against fihrIA
+[fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B) is another Darija speech model. Same recordings, whole number
+right (`compare_fihria.py`):
+
+| | Clips | **Nesma** (Sirocco + Number Fixer) | fihrIA alone, digits as written | fihrIA with every help |
+|---|---|---|---|---|
+| Pilot, phone | 58 | **52 (90%)** | 28 (48%) | 42 (72%) |
+| Pilot, clean | 58 | **55 (95%)** | 30 (52%) | 47 (81%) |
+| Demo recordings, phone, almost all cards, mostly one speaker | 122 | **96 (79%)** | 21 (17%) | 65 (53%) |
+| Real public speech, short numbers | 139 | **133 (96%)** | 21 (15%) | 103 (74%) |
+
+"Every help" is Nesma's Number Fixer, "zero" read as 0, and the "06" or "00:00" it adds in front of long numbers removed. That
+last help was chosen after seeing its mistakes, and uses the length of the true number.
+
+- **Alone, fihrIA beats Sirocco alone** on the pilot (28 against 5 of 58 on phone): it writes digits, Sirocco mostly words.
+- **On the pilot's 22 cards the helped fihrIA ties:** 17 and 17 on phone, 20 and 21 on clean. On the 109 demo cards it does not: 55 and 83.
+- Neither invents a number on the 40 clips without one.
+- **This favours Nesma:** the Number Fixer was built on Sirocco's spelling and improved on the pilot and demo clips. It does not know the
+  French, English or Spanish number words fihrIA sometimes writes. Some demo labels were never checked by ear.
+- Not compared: speed, the smaller fihrIA-ASR-0.6B, general Darija. fihrIA is Apache 2.0 (commercial use allowed); Sirocco is CC BY-NC.
+
 ## What did not work: the error score
 `error_score.py` is a logistic regression that predicts whether a number is wrong. Trained on synthetic voices, it did
 not transfer to real ones, so it is **not part of v1**. AUROC, higher is better, 0.5 is guessing:
@@ -174,6 +195,7 @@ on the public clips, which have no long numbers. It needs new card recordings to
 python number_fixer.py     # self-check, no dependencies
 python nesma.py            # self-check
 python score_baseline.py   # needs the recordings' outputs
+python compare_fihria.py   # Nesma against fihrIA, needs second_model_modal.py run first
 python listen_again.py     # card check: needs the recordings, ffmpeg and a Modal login
 python error_score.py      # needs numpy and the same outputs
 python demo.py             # live demo at http://localhost:8710, needs ffmpeg and a Modal login

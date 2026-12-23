@@ -3,7 +3,8 @@
     python -m modal run second_model_modal.py
 
 Different base from Sirocco (Qwen3-ASR, not Cohere), so it should make different mistakes. Apache 2.0.
-Clips: JEDDA, the labelled real dev clips, and the no-number clips. Writes out/fihria.jsonl: set, id, raw, text.
+Clips: JEDDA (phone, and clean as "jedda clean"), the labelled real dev clips, the no-number clips and the demo's saved
+recordings (phone, "demo"). `compare_fihria.py` scores them against Nesma. Writes out/fihria.jsonl: set, id, raw, text.
 Resumable: clips already in the file are skipped.
 """
 import json
@@ -60,6 +61,8 @@ def main():
     out = Path(__file__).parent / "out"
     load = lambda p: [json.loads(l) for l in open(p, encoding="utf-8")]
     rows = ([("jedda", r) for r in load(out / "jedda.jsonl")] + [("nonumber", r) for r in load(out / "nonumber.jsonl")]
+            + [("jedda clean", {**r, "audio": r["audio_clean"]}) for r in load(out / "jedda.jsonl")]
+            + [("demo", r) for r in load(out / "demo" / "saved.jsonl")]
             + [("real dev", r) for r in load(out / "manifest.jsonl") if r["origin"] == "real" and truth(r) is not None])
     dst = out / "fihria.jsonl"
     done = {(r["set"], r["id"]) for r in load(dst)} if dst.exists() else set()
