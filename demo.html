@@ -255,7 +255,7 @@ async function process(blob, spoken = false) {
     const groups = n.digits.match(/.{1,4}/g) || [], parts = n.doubtful.map(i => groups[i]);
     step(!!n.digits, "Words to digits", group(n.digits) || "no number found");
     step(n.count_ok, "Count the digits", `${n.digits.length}, expected ${n.lo === n.hi ? n.lo : n.lo + " to " + n.hi}`);
-    step(n.same, "Same answer every time?", kind !== "card" ? "not used: this check is for cards only" : n.same === null ? skipped : n.same ? "yes, 5 times the same number" : "no, it changed at " + parts.join(" and "));
+    step(n.same, "Same answer every time?", kind !== "card" ? "not used: this check is for cards only" : n.same === null ? skipped : n.same ? "yes (one answer with a wrong length is ignored)" : "no, it changed at " + parts.join(" and "));
     step(n.sure, "Is Sirocco sure?", `${Math.round(s.confidence * 100)}%, ` + (n.sure === null ? "not used: this check is for cards only" : `needs at least ${n.min_conf * 100}%`));
     const v = $("verdict"), number = el("div", "", "digits");
     groups.forEach((g, i) => number.append(n.doubtful.includes(i) ? el("mark", g) : g, " "));

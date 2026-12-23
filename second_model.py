@@ -56,7 +56,7 @@ def main():
                       f" {int((ask & m & (wrong == 0)).sum())}, let through {int(wrong[m & ~ask].sum())}")
     print("Nesma on jedda, all kinds:")
     for name, alarm, sure in (("without the card alarm", False, False), ("with the card alarm", True, False), ("card alarm + confidence", True, True)):
-        res = [(*nesma(s["text"], k, [second["jedda", s["id"]]] if alarm and not same_number(fix(s["text"]), fix(second["jedda", s["id"]])) else None, s["confidence"] if sure else None), t) for s, t, k in sets["jedda"]]
+        res = [(*nesma(s["text"], k, [second["jedda", s["id"]]] * 2 if alarm and not same_number(fix(s["text"]), fix(second["jedda", s["id"]])) else None, s["confidence"] if sure else None), t) for s, t, k in sets["jedda"]]
         back = [d == t for d, action, t in res if action == "read back"]
         ask = {a: [d == t for d, action, t in res if action == a] for a in ("check", "ask again")}
         print(f"  {name}: reads back {len(back)}, {len(back) - sum(back)} wrong | checks a part on {len(ask['check'])}, needless"

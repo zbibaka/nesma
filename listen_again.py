@@ -2,7 +2,7 @@
 
     python listen_again.py        # runs the missing card clips on Modal (resumable), then scores the card rule
 
-Chosen on 2026-12-22 after seeing these 73 cards, so the scores printed here are optimistic. Replaces the second model, fihrIA.
+Last changed on 2026-12-23 after seeing these 102 cards, so the scores printed here are optimistic. Replaces the second model, fihrIA.
 Answers are kept by clip and copy name: delete out/sirocco/again_batch.jsonl if COPIES or the Sirocco version changes.
 """
 import json
@@ -21,9 +21,9 @@ def load(path):
 
 
 def cards():
-    """The 73 cards the rule was made with: id, true digits, phone WAV, Sirocco's first answer. Later ones are the test."""
+    """The 102 cards the rule was made with: id, true digits, phone WAV, Sirocco's first answer. Later ones are the test."""
     first = {r["id"]: r for r in load(OUT / "sirocco/jedda.jsonl") if r["audio_key"] == "audio" and not r["digits"]}
-    rows = [(r, first[r["id"]]) for r in load(OUT / "jedda.jsonl")] + [(r, r["sirocco"]) for r in load(OUT / "demo/saved.jsonl") if r["saved_at"] < "2026-12-23"]
+    rows = [(r, first[r["id"]]) for r in load(OUT / "jedda.jsonl")] + [(r, r["sirocco"]) for r in load(OUT / "demo/saved.jsonl") if r["saved_at"] < "2026-12-23T01:03"]
     return [{"id": r["id"], "digits": r["digits"], "wav": OUT / r["audio"], "sirocco": s}
             for r, s in rows if r["kind"] == "card" and len(r["digits"]) == 16]  # one was misread aloud with 17 digits
 

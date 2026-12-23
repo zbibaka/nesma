@@ -28,7 +28,7 @@ state = {"sirocco": "loading"}
 last = {"sirocco": 0.0}
 models = {}
 SAVED = Path(__file__).parent / "out" / "demo"
-RULE_SINCE = "2026-12-23T00:20"  # update when the card rule changes: older recordings helped make it, so they are not a test
+RULE_SINCE = "2026-12-23T01:03"  # update when the card rule changes: older recordings helped make it, so they are not a test
 recent = {}  # (recording, "sirocco" or "again") -> full model output, so Save stores exactly what was shown
 save_lock = threading.Lock()
 

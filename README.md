@@ -18,27 +18,32 @@ nesma("خمسة وربعين، ستة وسبعين", "card")     # ("4576", "ask
 
 **Experimental, off by default: card check.** Sirocco hears four changed copies of the same clip (0.8x, 0.9x and 1.1x speed, high
 sounds cut; `listen_again.py`). If an answer changes, it was guessing, and the action is `"check"`: read the number back and have
-the caller confirm only the groups of 4 in `doubtful(digits, other_digits)`. An answer with extra or missing digits makes all four
-groups doubtful. If Sirocco is under 60% sure, the action is `"ask again"`. Other kinds of numbers ignore both.
+the caller confirm only the groups of 4 in `doubtful(digits, other_digits)`. An answer with extra or missing digits is usually
+garbled sound: one is ignored, two make all four groups doubtful if nothing else does. If Sirocco is under 60% sure, the action is
+`"ask again"`. Other kinds of numbers ignore both.
 
 ```python
 nesma(sirocco_text, "card", again=[text_1, text_2, text_3, text_4], confidence=sirocco_confidence)
 ```
 
-| 73 cards, explored on these same cards | Read back normally | Check a part | Repeat all 16 digits |
+| 102 cards, explored on these same cards | Read back normally | Check a part | Repeat all 16 digits |
 |---|---|---|---|
-| Sirocco right (57) | 46 | 11 | **0** |
-| Sirocco wrong (16) | **2** | 8 | 6 |
+| Sirocco right (81) | 70 | 10 | 1 |
+| Sirocco wrong (21) | **4** | 10 | 7 |
 
-- All 8 checks on wrong cards include the mistake. Of the 19 checks, 9 ask about one group, 1 about two and 9 about all four.
-- It replaced a second model, fihrIA (below): 11 needless checks instead of 22, and one model to host. The price is 2 wrong cards
-  read back with no warning instead of 0. A mistake Sirocco makes every time cannot be caught this way; only the caller can.
+- All 10 checks on wrong cards include the mistake. A mistake Sirocco makes every time cannot be caught this way; only the caller can.
+- **Fresh test 3 (30 new cards, one speaker): the previous rule failed.** It counted any different answer, whatever its length. The
+  limits were fixed before recording: at most 1 in 4 right cards checked or repeated, at most 1 wrong card with no warning or a check
+  that misses the mistake. As recorded: Sirocco right on 20 of 29 (one card was misread aloud with 17 digits and is left out),
+  **8 of 20 needless**, 1 missed. Four of the "wrong" cards were Number Fixer gaps (خمسالف, ثمانالاف, ثمانميه, ثمانتاش), fixed since.
+- Rules compared on the same 102 cards, needless / right and missed / wrong: any answer differs 20/81 and 3/21; two of four differ
+  6/81 and 6/21; only 16-digit answers count 8/81 and 5/21; **the current rule 11/81 and 4/21**. These differences are small.
+- It replaced a second model, fihrIA (below), which had twice the needless checks of the first version and needed its own GPU.
 - Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 2.1 s for the four copies (medians of 6 cards). The copies are
   made next to the GPU and heard in one batch; sent and heard one by one they took 6.6 s. Batching changed 8 of 308 answers on
   77 cards, but no decision and no doubtful group.
-- **Pass mark, fixed before any new recording:** on the next 30 or more new cards, at most 1 in 4 correctly heard cards gets a check
-  or a repeat, and at most 1 wrong card gets no warning or a check that misses the mistake. That is still a small test: showing that
-  fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
+- **Pass mark for the next test, fixed before any new recording:** the same two limits, on 30 or more new cards. That is still a small
+  test: showing that fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
 
 ### History: fihrIA as the card alarm (dropped 2026-12-23)
 [fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B) heard the same clip; for cards, a different number raised the alarm.

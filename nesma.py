@@ -3,7 +3,7 @@
     from nesma import nesma
     nesma("خمسة وربعين، ستة وسبعين", "amount")  -> ("4576", "read back")
 
-EXPERIMENTAL, cards only, chosen on 2026-12-22 after seeing 73 cards and not confirmed on new ones:
+EXPERIMENTAL, cards only, last changed on 2026-12-23 after seeing 102 cards and not confirmed on new ones:
 - `again`, what Sirocco heard in changed copies of the same clip (`listen_again.py`), a list of texts. If one gives a different
   number, the action is "check": read the number back and have the caller confirm the groups of 4 that `doubtful` returns,
   instead of repeating all 16 digits. (Until 2026-12-22 this was a second model, fihrIA: weaker, and twice the needless checks.)
@@ -18,13 +18,12 @@ MIN_CONF = 0.6
 
 
 def doubtful(digits, others):
-    """Card groups of 4 (0 to 3) where at least one of the other answers differs. An answer with extra or missing digits
-    cannot say where, so it makes every group doubtful."""
-    spots = set()
-    for other in others:
-        if len(other) != len(digits):
-            return list(range((len(digits) + 3) // 4))
-        spots |= {i // 4 for i in range(len(digits)) if digits[i] != other[i]}
+    """Card groups of 4 (0 to 3) where another answer of the same length differs. An answer with extra or missing digits is
+    usually garbled sound and cannot say where: one is ignored, two make every group doubtful if nothing else does."""
+    same = [o for o in others if len(o) == len(digits)]
+    spots = {i // 4 for o in same for i in range(len(digits)) if digits[i] != o[i]}
+    if not spots and len(others) - len(same) >= 2:
+        return list(range((len(digits) + 3) // 4))
     return sorted(spots)
 
 
@@ -45,11 +44,12 @@ if __name__ == "__main__":
     card = "1234 5678 9012 3456"
     other = "1234 5678 9012 3457"
     assert nesma(card, "card", [card, card])[1] == "read back"
-    assert nesma(card, "card", [card, other])[1] == nesma(card, "card", [""])[1] == "check"
+    assert nesma(card, "card", [card, other])[1] == nesma(card, "card", ["", ""])[1] == "check"
     d = fix(card)
     assert doubtful(d, []) == doubtful(d, [d]) == []
     assert doubtful(d, [d, "1234567890123457", "9234567890123456"]) == [0, 3]
-    assert doubtful(d, [""]) == doubtful(d, [d, "06" + d]) == doubtful(d, ["2345678901234561"]) == [0, 1, 2, 3]
+    assert doubtful(d, ["", "06" + d]) == doubtful(d, ["2345678901234561"]) == [0, 1, 2, 3]
+    assert doubtful(d, [d, "06" + d]) == [] and doubtful(d, ["", "", "1234567890123457"]) == [3]
     assert nesma("45", "amount", ["46"], 0.1)[1] == "read back"  # both checks are for cards only
     assert nesma(card, "card", [card], 0.59)[1] == "ask again" and nesma(card, "card", [card], 0.6)[1] == "read back"
     assert nesma(card, "card", [other], 0.99)[1] == "check"
