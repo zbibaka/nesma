@@ -16,33 +16,40 @@ nesma("خمسة وربعين، ستة وسبعين", "amount")   # ("4576", "rea
 nesma("خمسة وربعين، ستة وسبعين", "card")     # ("4576", "ask again")
 ```
 
-**Experimental, off by default: card check.** Sirocco hears four changed copies of the same clip (0.8x, 0.9x and 1.1x speed, high
-sounds cut; `listen_again.py`). If an answer changes, it was guessing, and the action is `"check"`: read the number back and have
+**Experimental, off by default: card check.** Sirocco hears three changed copies of the same clip (0.8x, 0.9x and 1.1x speed;
+`listen_again.py`). If an answer changes, it was guessing, and the action is `"check"`: read the number back and have
 the caller confirm only the groups of 4 in `doubtful(digits, other_digits)`. An answer with extra or missing digits is usually
 garbled sound: one is ignored, two make all four groups doubtful if nothing else does. If Sirocco is under 60% sure, the action is
 `"ask again"`. Other kinds of numbers ignore both.
 
 ```python
-nesma(sirocco_text, "card", again=[text_1, text_2, text_3, text_4], confidence=sirocco_confidence)
+nesma(sirocco_text, "card", again=[text_1, text_2, text_3], confidence=sirocco_confidence)
 ```
 
 | 102 cards, explored on these same cards | Read back normally | Check a part | Repeat all 16 digits |
 |---|---|---|---|
-| Sirocco right (81) | 70 | 10 | 1 |
-| Sirocco wrong (21) | **4** | 10 | 7 |
+| Sirocco right (81) | 73 | 7 | 1 |
+| Sirocco wrong (21) | **6** | 8 | 7 |
 
-- All 10 checks on wrong cards include the mistake. A mistake Sirocco makes every time cannot be caught this way; only the caller can.
+- All 8 checks on wrong cards include the mistake. A mistake Sirocco makes every time cannot be caught this way; only the caller can.
 - **Fresh test 3 (30 new cards, one speaker): the previous rule failed.** It counted any different answer, whatever its length. The
   limits were fixed before recording: at most 1 in 4 right cards checked or repeated, at most 1 wrong card with no warning or a check
   that misses the mistake. As recorded: Sirocco right on 20 of 29 (one card was misread aloud with 17 digits and is left out),
   **8 of 20 needless**, 1 missed. Four of the "wrong" cards were Number Fixer gaps (خمسالف, ثمانالاف, ثمانميه, ثمانتاش), fixed since.
-- Rules compared on the same 102 cards, needless / right and missed / wrong: any answer differs 20/81 and 3/21; two of four differ
-  6/81 and 6/21; only 16-digit answers count 8/81 and 5/21; **the current rule 11/81 and 4/21**. These differences are small.
+- Rules compared on the same 102 cards, needless / right and missed / wrong: any of four answers differs 20/81 and 3/21; one garbled
+  answer ignored 11/81 and 4/21; **the same without the muffled copy (current) 8/81 and 6/21**. These differences are a few cards.
+- Each copy alone, right on 102 cards: 0.8x 83, 0.9x 81, muffled 75, 1.1x 72 (first answer: 81). Muffled was dropped: it raised more
+  false alarms and caught almost nothing the others did not.
+- **A weighted vote, in the next test beside the simple rule.** Each copy's answer (same, another 16 digits, garbled) gets a weight, the
+  log of how much more often it happens on wrong cards than on right ones: `WEIGHTS` in `listen_again.py`. On these cards it has the
+  same 8 needless and 5 missed instead of 6. That is one card, from weights learned on 14 wrong cards; resampling the cards changes even
+  the order of the copies. So the weights are frozen and only scored, not used.
 - It replaced a second model, fihrIA (below), which had twice the needless checks of the first version and needed its own GPU.
-- Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 2.1 s for the four copies (medians of 6 cards). The copies are
+- Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 2.1 s when there were four copies (medians of 6 cards). The copies are
   made next to the GPU and heard in one batch; sent and heard one by one they took 6.6 s. Batching changed 8 of 308 answers on
   77 cards, but no decision and no doubtful group.
-- **Pass mark for the next test, fixed before any new recording:** the same two limits, on 30 or more new cards. That is still a small
+- **Pass mark for the next test, fixed before any new recording:** the same two limits, on 30 or more new cards.
+  The weighted vote replaces the simple rule only if it is better on one count (needless or missed) and not worse on the other. That is still a small
   test: showing that fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
 
 ### History: fihrIA as the card alarm (dropped 2026-12-23)

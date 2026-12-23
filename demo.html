@@ -100,7 +100,7 @@ ol.guesses .chosen { font-weight: 700; }
     </section>
     <section class="card">
       <div class="head"><h2>Sirocco listens again</h2><span class="small muted" id="time-again"></span></div>
-      <div class="label" id="legend">Cards only: it hears the same recording 4 more times, changed a little. If an answer changes, it was guessing.</div>
+      <div class="label" id="legend">Cards only: it hears the same recording 3 more times: much slower, slower and faster. If an answer changes, it was guessing.</div>
       <div id="copies"></div>
     </section>
   </div>
@@ -220,7 +220,7 @@ async function ask(model, wav) {
     return r;
   } catch (e) { clearInterval(timer); time.textContent = "failed: " + e.message; return null; }
 }
-const COPY = { slow80: "Much slower", slow90: "Slower", fast110: "Faster", low: "Muffled" };
+const COPY = { slow80: "Much slower", slow90: "Slower", fast110: "Faster" };
 function showCopies(a, list) {  // each answer against the first one; a different length cannot be lined up, so all of it is marked
   $("copies").replaceChildren(...list.map(({ name, digits: b }) => {
     const box = el("div", "", "digits");

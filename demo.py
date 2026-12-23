@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import sirocco_modal
-from listen_again import COPIES
+from listen_again import COPIES, RULE_SINCE
 from nesma import LENGTH, MIN_CONF, doubtful, nesma
 from number_fixer import fix
 
@@ -28,7 +28,6 @@ state = {"sirocco": "loading"}
 last = {"sirocco": 0.0}
 models = {}
 SAVED = Path(__file__).parent / "out" / "demo"
-RULE_SINCE = "2026-12-23T01:03"  # update when the card rule changes: older recordings helped make it, so they are not a test
 recent = {}  # (recording, "sirocco" or "again") -> full model output, so Save stores exactly what was shown
 save_lock = threading.Lock()
 
