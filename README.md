@@ -48,9 +48,13 @@ nesma(sirocco_text, "card", again=[text_1, text_2, text_3], confidence=sirocco_c
 - Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 2.1 s when there were four copies (medians of 6 cards). The copies are
   made next to the GPU and heard in one batch; sent and heard one by one they took 6.6 s. Batching changed 8 of 308 answers on
   77 cards, but no decision and no doubtful group.
-- **Pass mark for the next test, fixed before any new recording:** the same two limits, on 30 or more new cards.
-  The weighted vote replaces the simple rule only if it is better on one count (needless or missed) and not worse on the other. That is still a small
-  test: showing that fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
+- **Fresh test 4 (27 new cards, short of the planned 30; labels not checked by ear): failed.** Limits fixed before recording, as in
+  test 3. Sirocco right on 14 of 27; **7 of 14 needless** (limit 1 in 4), 1 missed (limit 1). The weighted vote gave the same result,
+  so by the rule set beforehand it does not replace the simple one. The card check stays experimental and off. A re-check of the labels
+  could not turn this into a pass.
+- **Thousands ("6604") and pairs ("66 04"), 129 cards:** thousands right on 17 of 27, pairs 71 of 90. At least 3 of the 10 wrong
+  thousands were heard correctly and lost by the Number Fixer (تمانيالاف, تمنيالاف, "سبعميه ثلاثة" without "و"). Not fixed yet.
+- No more card tests are planned. Every test here is small: showing that fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
 
 ### History: fihrIA as the card alarm (dropped 2026-12-23)
 [fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B) heard the same clip; for cards, a different number raised the alarm.
