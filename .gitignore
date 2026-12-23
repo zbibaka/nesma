@@ -8,6 +8,7 @@
 !/error_score.py
 !/score_baseline.py
 !/sirocco_modal.py
+!/listen_again.py
 !/second_model.py
 !/second_model_modal.py
 !/demo.py

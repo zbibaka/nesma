@@ -16,14 +16,31 @@ nesma("خمسة وربعين، ستة وسبعين", "amount")   # ("4576", "rea
 nesma("خمسة وربعين، ستة وسبعين", "card")     # ("4576", "ask again")
 ```
 
-**Experimental, off by default: card alarm.** Give Nesma what a second speech model
-([fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B)) heard on the same clip. For cards, if the two numbers
-differ, the action is `"check"`: read the number back and have the caller confirm only the groups of 4 where they differ
-(`doubtful(digits, second_digits)`), instead of repeating all 16 digits. Other numbers ignore it.
+**Experimental, off by default: card check.** Sirocco hears four changed copies of the same clip (0.8x, 0.9x and 1.1x speed, high
+sounds cut; `listen_again.py`). If an answer changes, it was guessing, and the action is `"check"`: read the number back and have
+the caller confirm only the groups of 4 in `doubtful(digits, other_digits)`. An answer with extra or missing digits makes all four
+groups doubtful. If Sirocco is under 60% sure, the action is `"ask again"`. Other kinds of numbers ignore both.
 
 ```python
-nesma(sirocco_text, "card", second_text=fihria_text, confidence=sirocco_confidence)
+nesma(sirocco_text, "card", again=[text_1, text_2, text_3, text_4], confidence=sirocco_confidence)
 ```
+
+| 73 cards, explored on these same cards | Read back normally | Check a part | Repeat all 16 digits |
+|---|---|---|---|
+| Sirocco right (57) | 46 | 11 | **0** |
+| Sirocco wrong (16) | **2** | 8 | 6 |
+
+- All 8 checks on wrong cards include the mistake. Of the 19 checks, 9 ask about one group, 1 about two and 9 about all four.
+- It replaced a second model, fihrIA (below): 11 needless checks instead of 22, and one model to host. The price is 2 wrong cards
+  read back with no warning instead of 0. A mistake Sirocco makes every time cannot be caught this way; only the caller can.
+- Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 6.6 s for the four copies (medians of 8 cards). About 3.8 s
+  of that is GPU time, the rest mostly upload.
+- **Pass mark, fixed before any new recording:** on the next 30 or more new cards, at most 1 in 4 correctly heard cards gets a check
+  or a repeat, and at most 1 wrong card gets no warning or a check that misses the mistake. That is still a small test: showing that
+  fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
+
+### History: fihrIA as the card alarm (dropped 2026-12-23)
+[fihrIA-ASR-1.7B](https://huggingface.co/fihriaLab/fihrIA-ASR-1.7B) heard the same clip; for cards, a different number raised the alarm.
 
 | Pilot, phone audio, 58 clips | Read back | of those, wrong | Stopped (check or ask again) | of those, needless |
 |---|---|---|---|---|
@@ -76,17 +93,7 @@ on all 73 cards (after one Number Fixer fix, "تناين" = 2), so not a fresh t
 
 - In all 10 wrong cards sent to "check", the doubtful groups contained the mistake. Of the 32 checks, 19 ask about one group,
   8 about two, 1 about three and 4 about all four.
-- Not tested: whether real callers correct a wrong group when asked. The demo scores only recordings saved after this rule.
-
-**Lead, not in the code: ask Sirocco again instead of fihrIA.** Sirocco also heard each clip at 0.8x, 0.9x and 1.1x speed and with
-high sounds cut. "Check" the groups where any of the four answers differs. Same 73 cards, explored after seeing them:
-
-| Source of doubt | Sirocco right (57): needless checks | Sirocco wrong (16): read back with no warning |
-|---|---|---|
-| fihrIA (in the code) | 22 | **0** |
-| Sirocco on 4 changed copies | **11** | 2 (and 1 check points at the wrong group) |
-
-It needs no second model, but four more Sirocco runs per card; the added delay was not measured.
+- Not tested: whether real callers correct a wrong group when asked.
 
 ## Results (pilot: 58 clips, 6 speakers)
 Whole number right, every digit, on real speakers. Phone audio is simulated (8 kHz).
@@ -148,13 +155,14 @@ on the public clips, which have no long numbers. It needs new card recordings to
 python number_fixer.py     # self-check, no dependencies
 python nesma.py            # self-check
 python score_baseline.py   # needs the recordings' outputs
+python listen_again.py     # card check: needs the recordings, ffmpeg and a Modal login
 python error_score.py      # needs numpy and the same outputs
 python demo.py             # live demo at http://localhost:8710, needs ffmpeg and a Modal login
 ```
 The recordings and transcripts are not in this repo, apart from a few test sentences with made-up numbers. `sirocco_modal.py` runs Sirocco on a Modal GPU.
 Check Sirocco's own licence before using it.
 
-**Live demo:** read out the random number on the page and watch what Sirocco hears, what fihrIA hears and what Nesma decides.
+**Live demo:** read out the random number on the page and watch what Sirocco hears, what it hears in the changed copies and what Nesma decides.
 It runs on your machine only and turns the voice into phone-quality sound like the test clips. A recording is kept only if you
-press Save (`out/demo/`, never in this repo); the page then scores the card alarm on the saved ones. It uses two
-Modal GPUs while open; stop it with Ctrl+C. They also switch off after 5 idle minutes.
+press Save (`out/demo/`, never in this repo); the page then scores the card check on the ones saved since the rule last changed. It uses one
+Modal GPU while open; stop it with Ctrl+C. It also switches off after 5 idle minutes.

@@ -16,8 +16,13 @@ import numpy as np
 
 from error_score import OUT, let_through, load
 from labels import truth
-from nesma import LENGTH, nesma, same_number
+from nesma import LENGTH, nesma
 from number_fixer import fix
+
+
+def same_number(digits, second):
+    """fihrIA often adds "06" or "00:00" in front of long numbers, so with 8+ digits compare only the end."""
+    return digits == (second[-len(digits):] if len(digits) >= 8 else second)
 
 
 def ask_again(sirocco_text, second_text, kind=None, ignore_front=False):
@@ -51,7 +56,7 @@ def main():
                       f" {int((ask & m & (wrong == 0)).sum())}, let through {int(wrong[m & ~ask].sum())}")
     print("Nesma on jedda, all kinds:")
     for name, alarm, sure in (("without the card alarm", False, False), ("with the card alarm", True, False), ("card alarm + confidence", True, True)):
-        res = [(*nesma(s["text"], k, second["jedda", s["id"]] if alarm else None, s["confidence"] if sure else None), t) for s, t, k in sets["jedda"]]
+        res = [(*nesma(s["text"], k, [second["jedda", s["id"]]] if alarm and not same_number(fix(s["text"]), fix(second["jedda", s["id"]])) else None, s["confidence"] if sure else None), t) for s, t, k in sets["jedda"]]
         back = [d == t for d, action, t in res if action == "read back"]
         ask = {a: [d == t for d, action, t in res if action == a] for a in ("check", "ask again")}
         print(f"  {name}: reads back {len(back)}, {len(back) - sum(back)} wrong | checks a part on {len(ask['check'])}, needless"

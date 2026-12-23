@@ -38,7 +38,6 @@ button:focus-visible, .file:focus-within { outline: 2px solid var(--accent); out
 #rec { background: var(--accent); border-color: var(--accent); color: var(--surface-1); font-weight: 600; padding: 11px 22px; }
 #rec.on { background: var(--critical); border-color: var(--critical); }
 .digits { font: 600 25px/1.35 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; margin: 6px 0; min-height: 34px; }
-.digits .extra { opacity: .4; text-decoration: line-through; font-weight: 400; }
 .digits .diff { background: var(--bad-bg); color: var(--critical); border-radius: 3px; }
 #wave { width: 100%; height: 56px; display: block; margin-top: 12px; }
 .ar { direction: rtl; text-align: right; unicode-bidi: plaintext; font-size: 17px; overflow-wrap: anywhere; min-height: 26px; }
@@ -57,6 +56,7 @@ ol.guesses .chosen { font-weight: 700; }
 #verdict { margin-top: 14px; border-radius: 8px; padding: 14px; background: var(--chip); }
 #verdict.ok { background: var(--good-bg); } #verdict.no { background: var(--bad-bg); } #verdict.check { background: var(--warn-bg); }
 #verdict mark { background: none; color: var(--warn); font-weight: 700; text-decoration: underline; }
+#copies .digits { font-size: 19px; margin: 0; min-height: 0; }
 #savebar { margin-top: 14px; } #savebar[hidden] { display: none; }
 #verdict strong { font-size: 18px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--warn); margin-right: 6px; }
@@ -68,7 +68,6 @@ ol.guesses .chosen { font-weight: 700; }
 <header>
   <h1>Nesma live</h1>
   <span class="small"><span class="dot" id="dot-sirocco"></span>Sirocco: <span id="st-sirocco">loading</span></span>
-  <span class="small"><span class="dot" id="dot-fihria"></span>fihrIA: <span id="st-fihria">loading</span></span>
 </header>
 <main>
   <section class="card">
@@ -100,11 +99,9 @@ ol.guesses .chosen { font-weight: 700; }
       <ol class="guesses" id="guesses"></ol>
     </section>
     <section class="card">
-      <div class="head"><h2>fihrIA hears</h2><span class="small muted" id="time-fihria"></span></div>
-      <div class="ar" id="text-fihria"></div>
-      <div class="label">As digits</div>
-      <div class="digits" id="digits-fihria"></div>
-      <div class="label" id="legend"></div>
+      <div class="head"><h2>Sirocco listens again</h2><span class="small muted" id="time-again"></span></div>
+      <div class="label" id="legend">Cards only: it hears the same recording 4 more times, changed a little. If an answer changes, it was guessing.</div>
+      <div id="copies"></div>
     </section>
   </div>
 
@@ -119,7 +116,7 @@ ol.guesses .chosen { font-weight: 700; }
     </div>
     <div class="label" id="score"></div>
   </section>
-  <p class="small muted">Your voice is turned into phone-quality sound, and goes to two temporary Modal GPUs. It is kept only if you press Save, on this laptop. Save only your own voice, or with the speaker's permission. The card alarm is experimental.</p>
+  <p class="small muted">Your voice is turned into phone-quality sound, and goes to one temporary Modal GPU. It is kept only if you press Save, on this laptop. Save only your own voice, or with the speaker's permission. The card check is experimental.</p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -136,15 +133,15 @@ function newTarget() {
   $("target").textContent = group(target) + (kind === "amount" ? " درهم" : "");
 }
 function clear() {
-  for (const m of ["sirocco", "fihria"]) for (const p of ["text-", "digits-", "time-"]) $(p + m).textContent = "";
-  $("conf").textContent = $("legend").textContent = ""; $("confbar").style.width = "0";
+  for (const i of ["text-sirocco", "digits-sirocco", "time-sirocco", "time-again", "conf"]) $(i).textContent = "";
+  $("copies").replaceChildren(); $("confbar").style.width = "0";
   $("guesses").replaceChildren(); $("steps").replaceChildren();
   $("savebar").hidden = true; lastWav = null;
   $("verdict").className = "muted"; $("verdict").textContent = "Waiting for a recording.";
 }
 
 // ---- sound ----
-async function toWav(blob) {  // any sound file -> 16 kHz mono WAV, what both models expect
+async function toWav(blob) {  // any sound file -> 16 kHz mono WAV, what Sirocco expects
   const ctx = new AudioContext();
   const buf = await ctx.decodeAudioData(await blob.arrayBuffer()).finally(() => ctx.close());
   if (buf.duration > MAX_S + 1) throw new Error(`Keep it under ${MAX_S} seconds.`);
@@ -214,24 +211,24 @@ async function ask(model, wav) {
     const r = await post("/api/" + model, wav);
     clearInterval(timer);
     time.textContent = `${((Date.now() - t0) / 1000).toFixed(1)} s`;
-    $("text-" + model).textContent = r.text || "(nothing)";
-    $("digits-" + model).textContent = group(r.digits) || "no number";
     if (model === "sirocco") {
+      $("text-sirocco").textContent = r.text || "(nothing)";
+      $("digits-sirocco").textContent = group(r.digits) || "no number";
       $("conf").textContent = Math.round(r.confidence * 100) + "%"; $("confbar").style.width = r.confidence * 100 + "%";
       $("guesses").replaceChildren(...r.guesses.map(g => el("li", group(g.digits) || g.text, g.chosen ? "chosen" : "")));
     }
     return r;
   } catch (e) { clearInterval(timer); time.textContent = "failed: " + e.message; return null; }
 }
-function showDiff(a, b) {  // fihrIA against Sirocco, lined up from the end; front extras are ignored on long numbers
-  const cut = a.length >= 8 ? Math.max(0, b.length - a.length) : 0, tail = b.slice(cut), box = $("digits-fihria");
-  if (!b) return;
-  $("legend").textContent = (cut ? "Crossed out: extra digits in front, ignored. " : "") + (tail === a ? "" : "Red: different from Sirocco.");
-  box.replaceChildren();
-  if (cut) box.append(el("span", b.slice(0, cut), "extra"), " ");
-  if (tail.length !== a.length) return box.append(el("span", group(tail), "diff"));
-  const size = kind === "card" ? 4 : kind === "ref" ? 2 : 99;
-  [...tail].forEach((c, i) => { if (i && i % size === 0) box.append(" "); box.append(c === a[i] ? c : el("span", c, "diff")); });
+const COPY = { slow80: "Much slower", slow90: "Slower", fast110: "Faster", low: "Muffled" };
+function showCopies(a, list) {  // each answer against the first one; a different length cannot be lined up, so all of it is marked
+  $("copies").replaceChildren(...list.map(({ name, digits: b }) => {
+    const box = el("div", "", "digits");
+    if (b.length !== a.length) box.append(el("span", group(b) || "no number", "diff"), ` ${b.length} digits`);
+    else [...b].forEach((c, i) => { if (i && i % 4 === 0) box.append(" "); box.append(c === a[i] ? c : el("span", c, "diff")); });
+    const row = el("div"); row.append(el("div", COPY[name] || name, "label"), box);
+    return row;
+  }));
 }
 function step(ok, name, detail) {
   const row = el("div", "", "step");
@@ -244,15 +241,21 @@ async function process(blob, spoken = false) {
   try {
     $("msg").textContent = "Preparing the sound…";
     const wav = await toWav(blob);
-    $("msg").textContent = "Both models are listening…"; $("verdict").textContent = "Waiting for the two models.";
-    const [s, f] = await Promise.all([ask("sirocco", wav), ask("fihria", wav)]);
+    $("msg").textContent = "Sirocco is listening…"; $("verdict").textContent = "Waiting for Sirocco.";
+    const s = await ask("sirocco", wav);
     if (!s) throw new Error("Sirocco did not answer. Try again.");
-    const n = await post("/api/nesma", JSON.stringify({ kind, sirocco: s.text, fihria: f ? f.text : null, confidence: s.confidence }));
-    if (f) showDiff(s.digits, f.digits);
+    const decide = again => post("/api/nesma", JSON.stringify({ kind, sirocco: s.text, again, confidence: s.confidence }));
+    let n = await decide([]), skipped = "not needed: the caller has to repeat anyway";
+    if (kind === "card" && n.action === "read back") {
+      $("msg").textContent = "Sirocco is listening again…";
+      const a = await ask("again", wav);
+      if (a) { showCopies(s.digits, a.copies); n = await decide(a.copies.map(c => c.text)); }
+      else skipped = "Sirocco did not answer again, so this check is off";
+    }
     const groups = n.digits.match(/.{1,4}/g) || [], parts = n.doubtful.map(i => groups[i]);
     step(!!n.digits, "Words to digits", group(n.digits) || "no number found");
     step(n.count_ok, "Count the digits", `${n.digits.length}, expected ${n.lo === n.hi ? n.lo : n.lo + " to " + n.hi}`);
-    step(n.same, "Compare the two", kind !== "card" ? "not used: the alarm is for cards only" : n.same === null ? "fihrIA did not answer, so the alarm is off" : n.same ? "both heard the same number" : "they differ at " + parts.join(" and "));
+    step(n.same, "Same answer every time?", kind !== "card" ? "not used: this check is for cards only" : n.same === null ? skipped : n.same ? "yes, 5 times the same number" : "no, it changed at " + parts.join(" and "));
     step(n.sure, "Is Sirocco sure?", `${Math.round(s.confidence * 100)}%, ` + (n.sure === null ? "not used: this check is for cards only" : `needs at least ${n.min_conf * 100}%`));
     const v = $("verdict"), number = el("div", "", "digits");
     groups.forEach((g, i) => number.append(n.doubtful.includes(i) ? el("mark", g) : g, " "));
@@ -275,7 +278,7 @@ function lock() {  // while recording, only the Stop button works
 
 function showScore(s) {
   $("score").textContent = !s.saved ? "New recordings since the last rule change: none yet. Earlier ones are kept, but they helped make the rule, so they are no longer a test. Save every number you read correctly, not only the interesting ones."
-    : `New recordings since the last rule change: ${s.saved}. Cards: ${s.cards}, of which Sirocco got ${s.wrong} wrong. Full repeats: ${s.repeat} (needless: ${s.needless}). Short checks: ${s.check}. Wrong numbers with no warning: ${s.missed}.`;
+    : `New recordings since the last rule change: ${s.saved}. Cards: ${s.cards}, of which Sirocco got ${s.wrong} wrong. Full repeats: ${s.repeat} (needless: ${s.needless}). Checks: ${s.check} (needless: ${s.check_needless}). Wrong numbers with no warning, or a check at the wrong place: ${s.missed}.`;
 }
 $("save").onclick = async () => {
   if (!lastWav) return;
@@ -296,7 +299,7 @@ async function status() {
       $("dot-" + m).className = "dot " + s.split(":")[0];
       $("st-" + m).textContent = { loading: "waking up (about a minute)", asleep: "asleep, wakes when you speak" }[s] || s;
     }
-  } catch { for (const m of ["sirocco", "fihria"]) { $("dot-" + m).className = "dot error"; $("st-" + m).textContent = "demo.py is not running"; } }
+  } catch { $("dot-sirocco").className = "dot error"; $("st-sirocco").textContent = "demo.py is not running"; }
 }
 $("rec").onclick = () => recorder ? recorder.stop() : startRec();
 $("new").onclick = () => { newTarget(); clear(); };
