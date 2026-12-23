@@ -33,8 +33,9 @@ nesma(sirocco_text, "card", again=[text_1, text_2, text_3, text_4], confidence=s
 - All 8 checks on wrong cards include the mistake. Of the 19 checks, 9 ask about one group, 1 about two and 9 about all four.
 - It replaced a second model, fihrIA (below): 11 needless checks instead of 22, and one model to host. The price is 2 wrong cards
   read back with no warning instead of 0. A mistake Sirocco makes every time cannot be caught this way; only the caller can.
-- Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 6.6 s for the four copies (medians of 8 cards). About 3.8 s
-  of that is GPU time, the rest mostly upload.
+- Delay in the demo, one L4 GPU: about 1.7 s for the first answer, then 2.1 s for the four copies (medians of 6 cards). The copies are
+  made next to the GPU and heard in one batch; sent and heard one by one they took 6.6 s. Batching changed 8 of 308 answers on
+  77 cards, but no decision and no doubtful group.
 - **Pass mark, fixed before any new recording:** on the next 30 or more new cards, at most 1 in 4 correctly heard cards gets a check
   or a repeat, and at most 1 wrong card gets no warning or a check that misses the mistake. That is still a small test: showing that
   fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.

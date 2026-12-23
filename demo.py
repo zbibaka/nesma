@@ -5,7 +5,7 @@
 Needs ffmpeg and a Modal login. The page runs on this laptop only. The voice goes to one temporary Modal GPU. It is kept only when
 "Save" is pressed, in out/demo/ on this laptop: new recordings with a known number, a fresh test for the card rule.
 Once used to tune the rule, they no longer count as a fresh test. The GPU shuts down after
-5 idle minutes and wakes up by itself. The 4 extra listens take about 7 s; a second GPU saved only 1 to 2 s.
+5 idle minutes and wakes up by itself.
 """
 import hashlib
 import json
@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import sirocco_modal
-from listen_again import copies
+from listen_again import COPIES
 from nesma import LENGTH, MIN_CONF, doubtful, nesma
 from number_fixer import fix
 
@@ -45,19 +45,21 @@ def hear(name, wav):
         raise RuntimeError("Sirocco is still starting, try again in a minute")
     key = (hashlib.sha256(wav).hexdigest()[:16], name)
     wav = to_phone(wav)
-    items = copies(wav) if name == "again" else [{"id": "demo", "audio_key": "demo", "digits": False, "wav": wav}]
+    model = models["sirocco"]
     try:
-        res = models["sirocco"].run.remote(items)
+        if name == "again":
+            r = [{"audio_key": k, "text": t} for k, t in model.listen_again.remote(wav, COPIES)["texts"].items()]
+        else:
+            r = model.run.remote([{"id": "demo", "audio_key": "demo", "digits": False, "wav": wav}])[0]
     except Exception as e:
         state["sirocco"] = f"error: {type(e).__name__}"
         raise
     state["sirocco"], last["sirocco"] = "ready", time.time()
-    recent[key] = res if name == "again" else res[0]
+    recent[key] = r
     for old in list(recent)[:-20]:
         recent.pop(old, None)
     if name == "again":
-        return {"copies": [{"name": r["audio_key"], "text": r["text"], "digits": fix(r["text"])} for r in res]}
-    r = res[0]
+        return {"copies": [{"name": c["audio_key"], "text": c["text"], "digits": fix(c["text"])} for c in r]}
     return {"text": r["text"], "digits": fix(r["text"]), "confidence": r["confidence"],
             "guesses": [{"text": c["text"], "digits": fix(c["text"]), "chosen": i == r["chosen"]} for i, c in enumerate(r["cands"])]}
 

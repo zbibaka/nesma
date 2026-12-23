@@ -27,7 +27,8 @@ def _download():
 
 image = (modal.Image.debian_slim(python_version="3.12")
          .pip_install("torch", "transformers==5.14.1", "librosa", "soundfile", "julius", "numpy", "huggingface_hub")
-         .run_function(_download))
+         .run_function(_download)
+         .apt_install("ffmpeg"))  # for listen_again; last, so the model is not downloaded again
 app = modal.App("jedda-sirocco", image=image)
 
 
@@ -79,6 +80,27 @@ class Sirocco:
                         "confidence": r["confidence"], "words": r["words"], "cands": cands, "chosen": chosen,
                         "duration_s": round(len(a) / sr, 3), "seconds": round(sec, 3)})
         return out
+
+    @modal.method()
+    def listen_again(self, wav: bytes, copies: dict[str, str]) -> dict:
+        """copies: {name: ffmpeg filter}. The copies are made here (one upload) and heard in one batch: much faster than run()."""
+        import io, subprocess, time
+        import soundfile as sf
+        from concurrent.futures import ThreadPoolExecutor
+
+        def change(filt):
+            out = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-af", filt, "-ar", "8000", "-c:a", "pcm_mulaw", "-f", "wav", "pipe:1"],
+                                 input=wav, capture_output=True, check=True, timeout=20).stdout
+            a, sr = sf.read(io.BytesIO(out), dtype="float32", always_2d=True)
+            return {"array": a.mean(1), "sampling_rate": sr}
+
+        t = time.time()
+        with ThreadPoolExecutor(len(copies)) as pool:
+            sounds = list(pool.map(change, copies.values()))
+        made = time.time() - t
+        with self.torch.inference_mode():
+            texts = self.model.transcribe(sounds, digits=False, batch_size=len(sounds))
+        return {"texts": dict(zip(copies, texts, strict=True)), "copy_s": round(made, 3), "seconds": round(time.time() - t, 3)}
 
 
 @app.local_entrypoint()
