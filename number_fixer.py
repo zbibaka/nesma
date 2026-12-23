@@ -19,12 +19,13 @@ UNITS = {"صفر": 0, "زيرو": 0, "جوج": 2, "زوج": 2, "تنين": 2, "�
 TENS = {"عشرين": 20, "تلاتين": 30, "ربعين": 40, "اربعين": 40, "خمسين": 50, "ستين": 60, "سبعين": 70,
         "تمانين": 80, "تسعين": 90}
 TENS |= {w[:-2] + "ون": v for w, v in TENS.items()}  # ثلاثون, the standard Arabic spelling
-HUNDREDS = {"ميه": 100, "ميا": 100, "مايه": 100, "ميتين": 200, "ميتان": 200, "تلتميه": 300, "تلاتميه": 300, "ربعميه": 400, "اربعميه": 400, "خمسميه": 500,
+HUNDREDS = {"ميه": 100, "ميا": 100, "مايه": 100, "ميتين": 200, "ميتان": 200, "متين": 200, "تلتميه": 300, "تلاتميه": 300, "ربعميه": 400, "اربعميه": 400, "خمسميه": 500,
             "ستميه": 600, "سبعميه": 700, "تمنميه": 800, "تمانميه": 800, "تسعميه": 900}
-TEEN_STEMS = {"حد": 11, "حض": 11, "احد": 11, "طن": 12, "اطن": 12, "اتن": 12, "تن": 12, "تلط": 13, "طلط": 13,
+TEEN_STEMS = {"رب": 14, "حد": 11, "حض": 11, "احد": 11, "طن": 12, "اطن": 12, "اتن": 12, "تن": 12, "تلط": 13, "طلط": 13,
               "ربع": 14, "اربع": 14, "خمس": 15, "سط": 16, "ست": 16, "سبع": 17, "تمن": 18, "تمان": 18, "تسع": 19}
 TEEN_ENDS = ["طاعش", "تاعش", "طاشر", "تاشر", "طاش", "تاش", "اعش", "اش", "عش"]
 SHORT = {"تلت": 3, "تلات": 3, "ربع": 4, "اربع": 4, "خمس": 5, "ست": 6, "سبع": 7, "تمن": 8, "تمان": 8, "تسع": 9}
+STEMS = {**SHORT, "تمني": 8, "تماني": 8}  # before الاف or ميه: تمانيالاف, تمنيميه
 WEAK = {"واحد": 1, "عشر": 10, **SHORT}  # numbers only beside a sure number word
 # not numbers here on purpose (two readings, so no guessing): تسالاف (6000 or 9000), تسميه (600 or 900)
 X1000 = {"الف", "الاف", "لاف"}
@@ -44,16 +45,17 @@ def value(w):
     for end in TEEN_ENDS:
         if w.endswith(end) and w[: -len(end)] in TEEN_STEMS:
             return TEEN_STEMS[w[: -len(end)]], True
-    m = re.fullmatch(r"(.+?)(?:ا?ل?اف|الف)", w)  # خمسالاف, تلتلاف, ستالاف, خمسالف
-    if m and m.group(1) in SHORT:
-        return SHORT[m.group(1)] * 1000, True
+    m = re.fullmatch(r"(.+?)(ا?ل?اف|الف|ميه)", w)  # خمسالاف, تلتلاف, ستالاف, خمسالف
+    if m and m.group(1) in STEMS:
+        return STEMS[m.group(1)] * (100 if m.group(2) == "ميه" else 1000), True
     if w in X1000:
         return 1000, None
     if w == "ميات":
         return 100, None
     if w in WEAK:
         return WEAK[w], False
-    return None
+    once = w[:1] + re.sub(r"(.)\1+", r"\1", w[1:])  # خمسالافف, ستمميه; the first letter may be "and" (وواحد)
+    return value(once) if once != w and not w.isdigit() else None
 
 
 def place(n):
@@ -116,7 +118,9 @@ def fix(text):
                 else:
                     nums.append([v, v, None])
                 continue
-            if nums and wa and not sep and nums[-1][0]:  # zero never adds up: صفر وتسعود = 0 9
+            # shortcut: "700 33" said with no pause is read as 733, revisit if real callers say hundreds that way
+            no_wa = nums and v and not piece.isdigit() and nums[-1][2] is None and nums[-1][1] >= 100 and v < place(nums[-1][0])
+            if nums and (wa or no_wa) and not sep and nums[-1][0]:  # zero never adds up: صفر وتسعود = 0 9
                 total, last, _ = nums[-1]
                 if v < place(total) or (20 <= v <= 90 and v % 10 == 0 and 1 <= last <= 9 and v < place(total - last)):
                     nums[-1] = [total + v, v, None]
@@ -140,6 +144,9 @@ if __name__ == "__main__":
     assert fix("واحد وثمانين، ستتاعش، خمسة وعشرين") == "811625" and fix("خمستاعش") == "15" and fix("تسعة آلاف وثلاثون") == "9030"
     assert fix("ألف وتسعمئة وسبعة وثمانين") == "1987" and fix("ثلاثمائة") == "300" and fix("مئتان وتسعون") == "290" and fix("تناين وتسعين، ثلاثة وتسعين") == "9293"
     assert fix("تسعالف ومية وثنين وستين، ثمانالاف وثمانميه وثمانتاش") == "91628818"
+    assert fix("تمانيالاف وتمنميه، تمنيالاف ومتين") == "88008200" and fix("خمسالافف وستمميه وربطاش") == "5614"
+    assert fix("سبعميه ثلاثة وثلاثين") == "733" and fix("سبعميه، ثلاثة وثلاثين") == "70033" and fix("تسعالاف سبعمية وتنين وستين") == "9762"
+    assert fix("خمسالاف صفر تلاتة") == "500003" and fix("عشرين وواحد") == "21" == fix("واحد وعشرين")  # zero is said on its own
     assert fix("صفر ستة، طناش") == "0612"
     assert fix("ستا تلطاعش ثمانية") == "6138"
     assert fix("ستة تسعود جوج ستة") == "6926"

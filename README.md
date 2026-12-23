@@ -53,7 +53,9 @@ nesma(sirocco_text, "card", again=[text_1, text_2, text_3], confidence=sirocco_c
   so by the rule set beforehand it does not replace the simple one. The card check stays experimental and off. A re-check of the labels
   could not turn this into a pass.
 - **Thousands ("6604") and pairs ("66 04"), 129 cards:** thousands right on 17 of 27, pairs 71 of 90. At least 3 of the 10 wrong
-  thousands were heard correctly and lost by the Number Fixer (تمانيالاف, تمنيالاف, "سبعميه ثلاثة" without "و"). Not fixed yet.
+  thousands were heard correctly and lost by the Number Fixer (تمانيالاف, تمنيالاف, "سبعميه ثلاثة" without "و").
+  Fixed since: thousands 20 of 27, all 122 demo clips 93 → 96 right, 2,561 Sirocco training transcripts 1,677 → 1,688, nothing became
+  wrong. The card tables above were made with the converter of that day.
 - No more card tests are planned. Every test here is small: showing that fewer than 1% of wrong cards slip through needs about 300 wrong cards with no miss.
 
 ### History: fihrIA as the card alarm (dropped 2026-12-23)
