@@ -2,6 +2,16 @@
 
 **Sirocco hears. Nesma turns what it heard into a number you can check.**
 
+[Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda)
+
+| 58 real recordings, 6 speakers, simulated phone sound | Whole number right |
+|---|---|
+| Sirocco's own digits mode | 5 of 58 |
+| **Sirocco + Nesma** | **52 of 58** |
+
+Sirocco hears 52 of them right but writes them as words. Nesma writes the digits. It is a pilot, and some rules were fixed on these same
+clips, so 52 is probably a little high. Everything that failed is listed below too.
+
 Nesma sits on top of [Sirocco-ASR-v1](https://huggingface.co/AI71ai/Sirocco-ASR-v1), a speech model, for card numbers,
 reference numbers and amounts spoken in Moroccan Darija. It does not retrain Sirocco.
 
@@ -200,8 +210,11 @@ python listen_again.py     # card check: needs the recordings, ffmpeg and a Moda
 python error_score.py      # needs numpy and the same outputs
 python demo.py             # live demo at http://localhost:8710, needs ffmpeg and a Modal login
 ```
-The recordings and transcripts are not in this repo, apart from a few test sentences with made-up numbers. `sirocco_modal.py` runs Sirocco on a Modal GPU.
-Check Sirocco's own licence before using it.
+The recordings are in [JEDDA](https://huggingface.co/datasets/zbibaka/jedda), not in this repo. Part of the demo recordings is held back, so the
+demo-card tables cannot be fully reproduced from it. The scripts expect the author's local `out/` folder; only `number_fixer.py` and `nesma.py` run as they are. `sirocco_modal.py` runs Sirocco on a Modal GPU.
+
+**Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
+non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.
 
 **Live demo:** read out the random number on the page and watch what Sirocco hears, what it hears in the changed copies and what Nesma decides.
 It runs on your machine only and turns the voice into phone-quality sound like the test clips. A recording is kept only if you

@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/README.md
+!/LICENSE
 !/nesma.py
 !/number_fixer.py
 !/labels.py
