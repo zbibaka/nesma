@@ -213,6 +213,28 @@ python demo.py             # live demo at http://localhost:8710, needs ffmpeg an
 The recordings are in [JEDDA](https://huggingface.co/datasets/zbibaka/jedda), not in this repo. Part of the demo recordings is held back, so the
 demo-card tables cannot be fully reproduced from it. The scripts expect the author's local `out/` folder; only `number_fixer.py` and `nesma.py` run as they are. `sirocco_modal.py` runs Sirocco on a Modal GPU.
 
+## Yaqin (in progress)
+Yaqin is the next step: a small model that understands what a customer means when a bank's phone assistant calls about a strange payment, or when
+they correct a number they just read. It picks one meaning from a fixed list. It never writes a reply, saves a number or releases a payment: fixed rules decide.
+
+It is [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) with a LoRA, trained on 21,068 rows of Darija written or translated by AI models.
+
+| First training, new test set of 2026-12-28 | Before | After |
+|---|---|---|
+| Replies to the scam call | 13 of 67 | **52 of 67** |
+| Number sentences | 2 of 36 | **29 of 36** |
+| "It wasn't me" heard as "it was me" (lower is better) | 20 of 23 | 2 of 23 |
+
+- **The test sentences were written by AI. It has not been tested on real voices.**
+- It is too sure of itself: on call replies it gives 94% on average and is right 78% of the time.
+
+```
+python yaqin_model.py      # what the model reads and may answer; self-check, no dependencies
+python yaqin_train.py      # self-check, needs the modal package; the steps are listed at the top of the file
+```
+`get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two
+translators blind, and `yaqin_page.py` makes the results page. The training data and the trained weights are not in this repo.
+
 **Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
 non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.
 
