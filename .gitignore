@@ -1,4 +1,4 @@
-# Only the Nesma code is public-safe. Audio, transcripts and speaker data never go in: everything is ignored unless listed.
+# Only the Nesma and Yaqin code is public-safe. Audio, transcripts and speaker data never go in: everything is ignored unless listed.
 /*
 !/.gitignore
 !/README.md
@@ -15,3 +15,11 @@
 !/compare_fihria.py
 !/demo.py
 !/demo.html
+!/darija_numbers.py
+!/get_data_modal.py
+!/translate_modal.py
+!/translate_check.py
+!/machi_modal.py
+!/yaqin_model.py
+!/yaqin_train.py
+!/yaqin_page.py
