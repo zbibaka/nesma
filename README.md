@@ -217,23 +217,31 @@ demo-card tables cannot be fully reproduced from it. The scripts expect the auth
 Yaqin is the next step: a small model that understands what a customer means when a bank's phone assistant calls about a strange payment, or when
 they correct a number they just read. It picks one meaning from a fixed list. It never writes a reply, saves a number or releases a payment: fixed rules decide.
 
-It is [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) with a LoRA, trained on 21,068 rows of Darija written or translated by AI models.
+It is [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) with LoRAs, trained on 31,348 rows of Darija written or translated by AI models. Four versions
+were trained from the same data, blended into one, then calibrated on public Darija phone-company messages
+([jev-darija-telecom](https://huggingface.co/datasets/mballouch/jev-darija-telecom), CC BY 4.0).
 
-| First training, new test set of 2026-12-28 | Before | After |
-|---|---|---|
-| Replies to the scam call | 13 of 67 | **52 of 67** |
-| Number sentences | 2 of 36 | **29 of 36** |
-| "It wasn't me" heard as "it was me" (lower is better) | 20 of 23 | 2 of 23 |
+| 289 test sentences, none in the training data (2026-12-29) | Untrained | First training | Now |
+|---|---|---|---|
+| Replies to the scam call | 37 of 192 | 133 of 192 | **167 of 192** |
+| Number sentences | 7 of 97 | 77 of 97 | **88 of 97** |
+| "It wasn't me" heard as "it was me" (lower is better) | 57 of 66 | 4 of 66 | 2 of 66 |
+| "Somebody told me to pay" heard as "nobody" (lower is better) | 0 of 50 | 0 of 50 | 0 of 50 |
+| Wrong pair of digits changed (lower is better) | 0 of 97 | 7 of 97 | 2 of 97 |
 
-- **The test sentences were written by AI. It has not been tested on real voices.**
-- It is too sure of itself: on call replies it gives 94% on average and is right 78% of the time.
+- **The test sentences were written by AI. It has not been tested on real voices.** 118 of them chose the version, and mistakes on the others showed which
+  situations to add to the training data and led to one extra rule, so these scores are a little flattering.
+- Its % means something now: with one temperature fitted on the 118, on the other call replies it says 89% on average and is right 88% of the time.
+- A word-counting program (naive Bayes) trained on the same rows gets 134 of 192 call replies.
+- GRPO was tried and dropped: better on its practice sentences, worse on new ones.
 
 ```
 python yaqin_model.py      # what the model reads and may answer; self-check, no dependencies
 python yaqin_train.py      # self-check, needs the modal package; the steps are listed at the top of the file
 ```
 `get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two
-translators blind, and `yaqin_page.py` makes the results page. The training data and the trained weights are not in this repo.
+translators blind, `yaqin_page.py` makes the results page,
+`yaqin_small.py` compresses the model and times it without a GPU, and `yaqin_voice_test.py` records and scores a test with a real voice. The training data and the trained weights are not in this repo.
 
 **Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
 non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.

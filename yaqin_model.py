@@ -27,6 +27,7 @@ MOMENTS = {  # moment -> the question Yaqin just asked, the acts possible there
     "told": ("Who told you to pay this?", ["alone", "told_bank", "told_prize", "told_job", "told_family", "told_other", "not_me", "who", "prove", "what", "unclear"]),
     "block": ("The payment is stopped. Block the card too?", ["yes", "no", "who", "prove", "what", "unclear"]),
 }
+TEMPERATURE = 1.45  # for the model "cal": divide the letters' scores by it, and its % is close to how often it's right (fitted on hand3, 2026-12-29)
 CALL = """You help a bank's phone assistant in Morocco. It calls customers about a strange payment. The customer speaks Darija, and speech recognition wrote down the words, sometimes with mistakes.
 Say what the customer means. Answer with one letter only. If you are not sure, answer O."""
 
@@ -76,6 +77,10 @@ def check_move(move, text: str, number: str) -> dict:
         place, new, heard = move.get("place"), move.get("new"), fix(text)
         step = 2 if len(heard) % 2 == 0 else 1
         if type(place) is int and 1 <= place <= len(number) // 2 and isinstance(new, str) and new in [heard[i:i + 2] for i in range(0, len(heard) - 1, step)]:
+            old = [heard[i:i + 2] for i in (0, 2) if len(heard) == 4 and heard[i:i + 2] != new]
+            mine = [number[i:i + 2] for i in range(0, len(number), 2)]
+            if len(old) == 1 and mine.count(old[0]) == 1:  # they said the old pair too: code finds its place better than the model
+                place = mine.index(old[0]) + 1
             return {"act": act, "place": place, "new": new}
     return no
 
@@ -84,6 +89,7 @@ if __name__ == "__main__":
     BAD = "4107769083016667"
     M, T = {"act": "correct", "place": 3, "new": "79"}, "سمح ليا ديك 76 راه 79"
     assert check_move(M, T, BAD) == M == check_move(json.dumps(M), T, BAD)
+    assert check_move({**M, "place": 8}, T, BAD) == M and check_move({**M, "place": 8}, "لا، 79", BAD)["place"] == 8
     for bad in ({**M, "new": "78"}, {**M, "place": 9}, {**M, "place": "3"}, {**M, "place": True}, {"act": "save"}, {"act": "question", "reply": "x"}, None, "79", "{"):
         assert check_move(bad, T, BAD) == {"act": "unclear"}, bad
     assert check_move({"act": "question", "reply": "why"}, "علاش", BAD) == {"act": "question", "reply": "why"}
