@@ -28,3 +28,6 @@
 !/yaqin_listen.py
 !/yaqin_listen_test.py
 !/yaqin_voice.py
+!/yaqin_brain.py
+!/yaqin_call.py
+!/yaqin_call.html

@@ -201,7 +201,7 @@ def score(name: str):
         for r in (r for r in rows_of(name) if r["noise"] == noise):
             a = [got[r["id"], h["text"]] for h in r["heard"]]
             if a[0]["kind"] == "call":
-                before, after, truth = NAME[a[0]["answer"]], call_act([x["p"] for x in a], r["levels"], r["heard"][0]["words"]), a[0]["act"]
+                before, after, truth = NAME[a[0]["answer"]], call_act([x["p"] for x in a], r["levels"], r["heard"][0]["words"], r["heard"][0]["text"]), a[0]["act"]
                 held = lambda act: same(act) == same(truth)
             else:
                 before, after, truth = move(a[0]), number_move([move(x) for x in a]), json.loads(a[0]["truth"])

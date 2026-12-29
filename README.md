@@ -235,17 +235,22 @@ had told them to pay (0 of 10). But a plain "nobody told me" was understood only
 It is a small test with one speaker. None of these sentences are used for training or for choosing.
 
 **When it can't trust what it heard, it asks again** (`yaqin_listen.py`). Sirocco also listens to 3 copies of the sentence at other speeds: all 4 must mean the same thing, the model must be at
-least 70% sure, and for an answer that could release money there must be no sound without a word written for it.
+least 70% sure, and for an answer that could release money there must be no sound without a word written for it, and no word that says the opposite (a "no" or a question in "it was me").
 
 | | Understood | Asks again | Wrong | Wrong, and could release money |
 |---|---|---|---|---|
 | Real voice, 40 answers, without the check | 35 | 0 | 5 | 0 |
 | Real voice, with it | 28 | 12 | **0** | 0 |
 | Robot voices, 289 sentences at 4 noise levels, without | 933 | 93 | 130 | 25 |
-| Robot voices, with it | 840 | 266 | **50** | **8** |
+| Robot voices, with it | 831 | 279 | **46** | **4** |
 
 Here, mixing up *who* told the customer to pay counts as understood: the payment is held either way (that is why 33 of 40 becomes 35). The limits were set on the robot voices and on real DODa clips,
 so only the real-voice rows are a test. It can't catch a sentence that Sirocco hears wrong the same way every time.
+
+**The call** (`yaqin_call.py`, runs on your computer, the models on Modal). Yaqin calls about an invented payment, you answer out loud, and the page shows its head live: the words it hears, what it
+thinks you mean with a % for each meaning (already while you speak), the 4 checks, and the rule that decides. The payment is on hold from the start. One path lets it through: "it was me", then "nobody
+told me to". The model only understands: it can't write a sentence or touch the payment, and Yaqin only plays clips made and checked beforehand (AI voice, ElevenLabs, `yaqin_voice.py`; not in this repo).
+It thinks for about 2.5 seconds. Only the result of a call is kept, never the voice or the sentences.
 
 - **The 289 test sentences in the table were written by AI.** 118 of them chose the version, and mistakes on the others showed which
   situations to add to the training data and led to one extra rule, so these scores are a little flattering.
@@ -255,6 +260,7 @@ so only the real-voice rows are a test. It can't catch a sentence that Sirocco h
 
 ```
 python yaqin_model.py      # what the model reads and may answer; self-check, no dependencies
+python yaqin_call.py check # self-check of the call's rules; without "check" it opens the call (needs the model, not published)
 python yaqin_train.py      # self-check, needs the modal package; the steps are listed at the top of the file
 ```
 `get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two

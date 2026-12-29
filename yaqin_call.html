@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside Yaqin</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f2;--card:#fff;--line:#e2e2dd;--soft-bg:#eeeeea;--ink:#191919;--soft:#5c5c5c;--blue:#1f6fc9;--blue-bg:#e4effb;--good:#0a7d1c;--good-bg:#e3f4e5;--bad:#b92a2b;--bad-bg:#fde4e4;--warn:#805300;--warn-bg:#fcf0d4}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101112;--card:#191a1c;--line:#2e3033;--soft-bg:#26282b;--ink:#efefef;--soft:#a6a8ab;--blue:#6cb0f5;--blue-bg:#16293d;--good:#4fce62;--good-bg:#15301a;--bad:#f58a8b;--bad-bg:#451e1f;--warn:#f7bd45;--warn-bg:#3a2d0e}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:14px 22px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}h2{font-size:16px;margin:0}h3{font-size:14px;margin:18px 0 6px}
+.soft{color:var(--soft);font-size:14px}.right{margin-left:auto}
+main{display:grid;grid-template-columns:clamp(230px,34%,370px) minmax(0,1fr);gap:16px;max-width:1240px;margin:auto;padding:18px 22px 50px;align-items:start}
+@media(max-width:900px){main{padding:14px;gap:12px}.card{padding:14px}.map{font-size:12px}.node b{font-size:14px}#heard{font-size:20px}.big strong{font-size:30px}.big span{font-size:15px}.head{flex-wrap:wrap}.pay{flex-wrap:wrap}}@media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}main>.card:has(#during:not([hidden])){position:sticky;top:0;z-index:2;padding:10px 12px;box-shadow:0 8px 20px #0003}#talk{max-height:88px;margin:8px 0}.pay{padding:6px 12px}#mic{padding:8px 12px}canvas{height:24px}.map{gap:6px}.node{padding:5px 3px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.brain{display:grid;gap:12px}
+button{font:inherit;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;cursor:pointer}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:600;width:100%;padding:13px}
+button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.role{display:block;position:relative;margin:8px 0;cursor:pointer}.role input{position:absolute;opacity:0}
+.role>span{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 13px}.role input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.role b,.role .soft{display:block}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--soft-bg);border-radius:10px;padding:12px 14px}.pay strong{display:block;font-size:20px}
+.pill{border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--warn-bg);color:var(--warn)}.pill.through{background:var(--blue-bg);color:var(--blue)}.pill.blocked{background:var(--bad-bg);color:var(--bad)}
+#talk{display:grid;gap:8px;margin:14px 0;max-height:46vh;overflow:auto}
+.say{max-width:92%;border-radius:12px;padding:9px 13px;background:var(--soft-bg)}.say.me{justify-self:end;background:var(--blue-bg)}
+.ar{direction:rtl;text-align:right;font-size:18px;overflow-wrap:anywhere}.say .soft{font-size:13px}
+#mic{border:1px solid var(--line);border-radius:12px;padding:12px}#mic.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}#now{font-weight:600}
+canvas{display:block;width:100%;height:44px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+/* the brain */
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center;font-size:14px}
+.node{border:1px solid var(--line);border-radius:10px;padding:9px 6px;color:var(--soft)}.node b{display:block;font-size:15px}.node.now{border-color:var(--blue);background:var(--blue-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--blue)}.node.past{color:var(--ink);border-color:var(--ink)}
+.head{display:flex;gap:10px;align-items:center;margin-bottom:10px}.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft-bg);display:grid;place-items:center;font-size:14px;font-weight:700}
+.stage{transition:border-color .2s}.stage.work{border-color:var(--blue)}.stage.work .num{background:var(--blue);color:var(--card)}
+.tag{margin-left:auto;font-size:13px;color:var(--soft);text-align:right}.tag.live{color:var(--blue);font-weight:600}
+#heard{min-height:32px;font-size:22px}#heard.live{color:var(--soft)}
+.big{display:flex;align-items:baseline;gap:12px;min-height:46px;flex-wrap:wrap}.big strong{font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}.big span{font-size:17px}
+.bar{display:grid;grid-template-columns:minmax(120px,44%) 1fr 46px;gap:12px;align-items:center;padding:3px 0;font-size:14px;color:var(--soft)}.bar.top{color:var(--ink);font-weight:600}
+.track{position:relative;height:12px;border-radius:4px;background:var(--soft-bg)}.track i{display:block;height:100%;width:0;border-radius:4px;background:var(--soft);opacity:.55;transition:width .25s}.top .track i{background:var(--blue);opacity:1}
+.track::after{content:"";position:absolute;left:70%;top:-3px;bottom:-3px;border-left:2px dotted var(--soft)}.pct{text-align:right;font-variant-numeric:tabular-nums}
+.check{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.check:first-child{border:0}.check b{font-weight:600}.mark{font-weight:700;text-align:center}.ok{color:var(--good)}.no{color:var(--bad)}
+.listen{display:grid;grid-template-columns:90px 1fr;gap:2px 12px;padding:4px 0;font-size:14px}.listen .ar{font-size:16px}
+#verdict{border-radius:10px;padding:13px 15px;background:var(--soft-bg)}#verdict b{display:block;font-size:18px}#verdict.unclear{background:var(--warn-bg)}#verdict.held,#verdict.go{background:var(--blue-bg)}
+#end{border-radius:12px;padding:14px;margin:12px 0;background:var(--good-bg)}#end.bad{background:var(--bad-bg)}#end b{display:block;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--soft);font-weight:500}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}.wide{grid-column:1/-1}.msg{color:var(--bad);min-height:20px;font-size:14px;margin:8px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Inside Yaqin</h1><span class="soft">Demo. Invented bank, invented payments. A real bank never asks for your code.</span><span class="soft right" id="awake" role="status">Checking if Yaqin is awake...</span></header>
+<main>
+  <section class="card" aria-label="The call">
+    <div id="before">
+      <h2>Who are you in this call?</h2>
+      <label class="role"><input type="radio" name="story" value="mine" checked><span><b>You made the payment</b><span class="soft">Nobody told you to. Yaqin should let it through.</span></span></label>
+      <label class="role"><input type="radio" name="story" value="thief"><span><b>A thief is using your card</b><span class="soft">It wasn't you. Yaqin should stop it.</span></span></label>
+      <label class="role"><input type="radio" name="story" value="scammed"><span><b>A scammer convinced you</b><span class="soft">You made it because a "bank agent", a prize or a job offer told you to. Yaqin should hold it.</span></span></label>
+      <button class="main" id="answer" disabled>Answer the call</button>
+      <p class="soft">Yaqin speaks first, then the microphone opens by itself. Talk in Darija, in your own words. Never say a real code or card number.</p>
+    </div>
+    <div id="during" hidden>
+      <div class="pay"><div><strong id="amount"></strong><span class="soft" id="where"></span></div><span class="pill" id="pill">On hold</span></div>
+      <div id="talk" aria-live="polite"></div>
+      <div id="mic"><div id="now" role="status"></div><canvas id="wave" aria-hidden="true"></canvas><div class="row"><button id="done" disabled>I finished speaking</button><button id="hang">Hang up</button></div></div>
+      <div id="end" hidden><b></b><span></span></div>
+      <button class="main" id="again" hidden>New call</button>
+    </div>
+    <p class="msg" id="msg" role="alert"></p>
+  </section>
+
+  <section class="brain" aria-label="Yaqin's brain">
+    <div class="card"><div class="head"><h2>Where I am in the call</h2><span class="tag">The payment starts on hold. Only one path lets it through.</span></div>
+      <div class="map"><div class="node" data-n="yours"><b>Is it yours?</b>first question</div><div class="node" data-n="told"><b>Who told you to pay?</b>if it's yours</div><div class="node" data-n="block"><b>Block the card?</b>if it isn't</div>
+      <div class="node" data-n="held"><b>Held</b>any doubt ends here</div><div class="node" data-n="through"><b>Let through</b>yours, and nobody told you</div><div class="node" data-n="blocked"><b>Blocked</b>payment and card</div></div></div>
+    <div class="card stage" id="s1"><div class="head"><span class="num">1</span><h2>What I hear</h2><span class="tag" id="t1"></span></div><div class="ar" id="heard"></div></div>
+    <div class="card stage" id="s2"><div class="head"><span class="num">2</span><h2>What I think you mean</h2><span class="tag" id="t2"></span></div><div class="big"><strong id="sure"></strong><span id="guess"></span></div><div id="bars"></div><div class="soft">Dotted line: I need at least 70% to trust myself.</div></div>
+    <div class="card stage" id="s3"><div class="head"><span class="num">3</span><h2>Do I trust what I understood?</h2><span class="tag" id="t3"></span></div><div id="checks"></div><h3>I listened again at other speeds</h3><div id="listens"></div></div>
+    <div class="card stage" id="s4"><div class="head"><span class="num">4</span><h2>What I decide</h2><span class="tag" id="t4"></span></div><div id="verdict"></div>
+      <div class="scroll"><table id="memory" hidden><caption class="soft" style="text-align:left;padding-top:12px">My memory of this call</caption><thead><tr><th>My question</th><th>I understood</th><th>Sure</th><th>I trusted it</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section class="card wide"><h2>Results of all your calls</h2><div class="scroll" id="results"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}, pct=v=>Math.round(v*100)+"%", wait=ms=>new Promise(r=>setTimeout(r,ms));
+let W=null, asleep=false, call=null, at="yours", awake=false, player=new Audio(), stream=null, stopTalk=null, round=0;
+const QUESTION={yours:"Is it yours?",told:"Who told you to pay?",block:"Block the card?"};
+const SHORT={me:"It was me",not_me:"It wasn't me",unsure:"I don't know",yes:"Yes",no:"No",who:"Who is calling?",prove:"Is this really the bank?",what:"Which payment?",alone:"Nobody told me",told_bank:"\"The bank\" or an office told me",told_prize:"It's for a prize",told_job:"It's for a job or investment",told_family:"Family or a friend asked",told_other:"Somebody else told me",unclear:"I can't tell",code:"They said a code"};
+const HOW={slow80:"Much slower",slow90:"Slower",fast110:"Faster"};
+
+// ---- is Yaqin awake ----
+async function status(){
+  try{const s=await(await fetch("/api/status")).json(),v=Object.values(s);awake=v.every(x=>x=="ready");
+    asleep=!awake&&v.some(x=>x=="asleep"||x.startsWith("error"));
+    $("awake").textContent=awake?"Yaqin is awake":v.some(x=>x.startsWith("error"))?"Yaqin could not start: "+v.find(x=>x.startsWith("error")):asleep?"Yaqin is asleep, to save money":"Yaqin is waking up, 2 or 3 minutes the first time...";
+    }catch(e){awake=asleep=false;$("awake").textContent="The program is not running"}
+  ready();
+  setTimeout(status,awake?8000:2500)}
+
+function ready(){$("answer").disabled=!W||!(awake||asleep);$("answer").textContent=asleep?"Wake Yaqin up":"Answer the call"}
+
+// ---- the brain ----
+function map(now,past){document.querySelectorAll(".node").forEach(n=>{n.className="node"+(n.dataset.n==now?" now":past.includes(n.dataset.n)?" past":"")})}
+let path=[];
+function work(n){for(let i=1;i<5;i++)$("s"+i).classList.toggle("work",i==n)}
+function think(p){  // the bars keep their place, only their length changes
+  const acts=W.acts[at],by=Object.fromEntries(p.map(x=>[x.act,x.p])),top=p.length?p.reduce((a,b)=>b.p>a.p?b:a).act:null;
+  if($("bars").dataset.at!=at){$("bars").dataset.at=at;$("bars").replaceChildren(...acts.map(a=>{const r=el("div","bar");r.dataset.a=a;const t=el("div","track");t.append(el("i"));r.append(el("span","",SHORT[a]),t,el("span","pct","0%"));r.title=W.means[a];return r}))}
+  for(const r of $("bars").children){const v=by[r.dataset.a]||0;r.classList.toggle("top",r.dataset.a==top);r.querySelector("i").style.width=pct(v);r.lastChild.textContent=pct(v)}
+  const told=top&&top.startsWith("told_"),sure=told?p.filter(x=>x.act.startsWith("told_")).reduce((s,x)=>s+x.p,0):by[top];
+  $("sure").textContent=top?pct(sure):"";$("guess").textContent=top?(told?"sure somebody told them to pay. Best guess: ":"sure they mean: ")+SHORT[top]:""}
+function clear(){$("heard").textContent="";$("heard").className="ar";for(const i of["t1","t2","t3","t4"]){$(i).textContent="";$(i).className="tag"}think([]);$("checks").replaceChildren(el("span","soft","I check after you finish speaking."));$("listens").replaceChildren();$("verdict").className="";$("verdict").textContent="Waiting for your answer. The payment is on hold."}
+function check(ok,name,text){const r=el("div","check"),d=el("div");d.append(el("b","",name),el("div","soft",text));r.append(el("span","mark "+(ok===null?"":ok?"ok":"no"),ok===null?"–":ok?"✓":"✗"),d);return r}
+function checked(s){
+  const skip="Not needed: this answer can't release the payment.",acts=[...new Set(s.listens.map(x=>x.act))];
+  $("checks").replaceChildren(
+    check(s.ok.agree,"All 4 listens mean the same",s.ok.agree?"Whatever the speed, I understand the same thing.":"At another speed I understand something else, so I may have misheard."),
+    check(s.ok.sure,"I'm at least 70% sure",`I'm ${pct(s.sure)} sure.`),
+    check(s.ok.whole,"I didn't miss any words",s.ok.whole===null?skip:s.ok.whole?"Every sound of a voice has words written for it.":"I heard sound but couldn't write words for it. It could be the important part."),
+    check(s.ok.words,"No word says the opposite",s.ok.words===null?skip:s.ok.words?"Nothing in the sentence goes against what I understood.":`The word «${s.word}» doesn't fit with what I understood.`));
+  $("listens").replaceChildren(...s.listens.map(x=>{const r=el("div","listen"),d=el("div");d.append(el("div","ar",x.code?"(a code, hidden)":x.text||"(nothing)"),el("div","soft","I understand: "+SHORT[x.act]));r.append(el("span","soft",HOW[x.name]),d);return r}))}
+function decided(s,asked){
+  $("verdict").className=s.act=="unclear"?"unclear":s.end||"go";
+  $("verdict").replaceChildren(el("b","",s.end=="through"?"I let the payment through":s.end=="blocked"?"I block the payment and the card":s.end=="held"?"I keep the payment on hold":s.act=="unclear"?"I ask you to repeat":"I ask the next question"),el("span","",s.why));
+  if(s.act!="unclear"&&!s.end&&s.at==asked)$("verdict").firstChild.textContent="I answer you, then ask again"}
+function remember(asked,thought,sure,act){const r=el("tr");r.append(el("td","",QUESTION[asked]),el("td","",SHORT[thought]||SHORT[act]),el("td","n",sure==null?"–":pct(sure)),el("td","",act=="unclear"?"No, I asked again":act=="code"?"Warned you":"Yes"));$("memory").tBodies[0].append(r);$("memory").hidden=false}
+
+// ---- the call ----
+function bubble(who,ar,en){const b=el("div","say "+who);b.append(el("div","ar",ar));if(en)b.append(el("div","soft",en));$("talk").append(b);$("talk").scrollTop=1e6}
+async function speak(ids,me){
+  for(const id of ids){if(me!=round)return;$("now").textContent="Yaqin is speaking";bubble("",...W.say[id]);
+    player.src="/clip/"+id+".mp3";
+    await new Promise(ok=>{const read=()=>me!=round?ok():setTimeout(ok,2500);player.onended=ok;player.onpause=()=>{if(me!=round)ok()};player.onerror=read;player.play().catch(read)});  // no sound: the text stays on the screen, the call goes on
+    await wait(120)}}
+function draw(levels){const c=$("wave"),g=c.getContext("2d");c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;g.fillStyle=getComputedStyle(document.body).getPropertyValue("--blue");const w=c.width/90;levels.slice(-90).forEach((d,i)=>{const h=Math.max(2,Math.min(1,(d+65)/50)*c.height);g.fillRect(i*w,(c.height-h)/2,w*.6,h)})}
+async function record(me){  // stops by itself after 1.5 s of quiet; while you speak, Yaqin already thinks out loud
+  const ctx=new AudioContext(),an=ctx.createAnalyser(),src=ctx.createMediaStreamSource(stream),buf=new Float32Array(1024),chunks=[],levels=[],rec=new MediaRecorder(stream);
+  an.fftSize=1024;src.connect(an);rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  let busy=false,sent=0,over=false,speech=0;const t0=performance.now();
+  rec.start(250);$("mic").className="on";$("now").textContent="Your turn, speak now";$("done").disabled=false;work(1);$("t1").textContent="listening";$("t1").className="tag live";
+  const live=async()=>{busy=true;sent=performance.now();try{const r=await(await fetch("/api/peek?call="+call,{method:"POST",body:new Blob(chunks)})).json();
+      if(!over&&me==round&&r.text!=null){$("heard").className="ar live";$("heard").textContent=r.code?"(a code, hidden)":r.text;think(r.p);$("t2").textContent="live, you're still speaking";$("t2").className="tag live"}}catch(e){}busy=false};
+  await new Promise(ok=>{stopTalk=ok;const tick=setInterval(()=>{
+    an.getFloatTimeDomainData(buf);levels.push(10*Math.log10(buf.reduce((s,x)=>s+x*x,0)/buf.length+1e-9));draw(levels);
+    const floor=[...levels].sort((a,b)=>a-b)[Math.floor(levels.length/10)],loud=levels.map(d=>d>floor+12&&d>-55),lastLoud=loud.lastIndexOf(true),s=(performance.now()-t0)/1000;
+    speech=loud.filter(Boolean).length;
+    if(speech>5&&!busy&&performance.now()-sent>900&&s>1&&lastLoud>levels.length-6)live();
+    if(me!=round||s>20||(speech>5&&(levels.length-lastLoud)*s/levels.length>1.5)||(speech<=5&&s>9)){clearInterval(tick);ok()}},50);
+    const stop=stopTalk;stopTalk=()=>{clearInterval(tick);stop()}});
+  over=true;stopTalk=null;$("done").disabled=true;$("mic").className="";
+  await new Promise(ok=>{rec.onstop=ok;rec.stop()});ctx.close();return new Blob(chunks)}
+async function send(sound,me){
+  const asked=at;let last=null,thought=null,sure=null;$("now").textContent="Yaqin is thinking";work(1);$("t1").textContent="writing down the whole sentence";
+  const r=await fetch("/api/hear?call="+call,{method:"POST",body:sound});if(!r.ok)throw new Error((await r.json()).error);
+  const read=r.body.pipeThrough(new TextDecoderStream()).getReader();let rest="";
+  for(;;){const{value,done}=await read.read();if(done)break;rest+=value;const lines=rest.split("\n");rest=lines.pop();
+    for(const s of lines.map(l=>JSON.parse(l))){if(me!=round)return null;
+      if(s.step=="error")throw new Error(s.error);
+      if(s.step=="heard"){const t=s.code?"(a code, hidden)":s.text||"(nothing)";$("heard").className="ar";$("heard").textContent=t;$("t1").className="tag";$("t1").textContent=`${s.confidence==null?"":pct(s.confidence)+" sure of the words, "}${s.seconds.toFixed(1)} s`;bubble("me",t);if(s.code)think([]);work(2);$("t2").textContent=s.code?"a code: I don't even think about it":"thinking"}
+      if(s.step=="thought"){think(s.p);$("t2").className="tag";$("t2").textContent=s.seconds.toFixed(2)+" s";work(3);$("t3").textContent="listening 3 more times"}
+      if(s.step=="checked"){checked(s);thought=s.act;sure=s.sure;$("t3").textContent=s.seconds.toFixed(1)+" s";work(4)}
+      if(s.step=="decided"){decided(s,asked);remember(asked,thought,sure,s.act);$("t4").textContent=s.seconds.toFixed(1)+" s after you finished";last=s}}}
+  if(!last)throw new Error("the answer was cut");
+  return last}
+async function start(){
+  if(asleep){await fetch("/api/wake",{method:"POST"});asleep=false;ready();$("awake").textContent="Yaqin is waking up...";$("answer").disabled=true;return}
+  const me=++round;$("msg").textContent="";$("answer").disabled=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$("msg").textContent="Yaqin needs the microphone. Allow it in the browser, then try again.";$("answer").disabled=false;return}
+  try{
+    const story=document.querySelector("[name=story]:checked").value,n=await(await fetch("/api/new?story="+story,{method:"POST"})).json();
+    call=n.call;at="yours";path=[];$("before").hidden=true;$("during").hidden=false;$("end").hidden=$("again").hidden=true;$("mic").hidden=false;$("talk").replaceChildren();$("memory").tBodies[0].replaceChildren();$("memory").hidden=true;
+    $("amount").textContent=W.payments[n.payment][0].toLocaleString("en")+" dh";$("where").textContent=W.payments[n.payment][1];$("pill").className="pill";$("pill").textContent="On hold";
+    clear();map("yours",[]);await speak(n.say,me);
+    for(let errors=0;me==round;){
+      clear();const sound=await record(me);if(me!=round)return;
+      let s;try{s=await send(sound,me)}catch(e){if(++errors>2)throw e;$("msg").textContent="Something failed ("+e.message+"). The payment is still on hold. Say it again.";continue}
+      if(!s)return;$("msg").textContent="";
+      if(s.end||s.at!=at)path.push(at);
+      if(!s.end)at=s.at;map(s.end||at,path);
+      if(s.end){$("pill").className="pill "+s.end;$("pill").textContent={held:"On hold",through:"Let through",blocked:"Blocked"}[s.end]}
+      await speak(s.say,me);if(me!=round)return;
+      if(s.end){finish(story,s);return}}
+  }catch(e){if(me==round){$("msg").textContent="The call stopped: "+e.message+". The payment stays on hold.";$("mic").hidden=true;$("again").hidden=false}}
+  finally{if(me==round||!call)stream.getTracks().forEach(t=>t.stop());work(0)}}
+function finish(story,s){
+  $("mic").hidden=true;$("again").hidden=false;$("end").hidden=false;$("end").className=s.right?"":"bad";
+  $("end").children[0].textContent=s.right?"Yaqin was right":"Yaqin was wrong";
+  $("end").children[1].textContent={mine:s.right?"It was your payment, and it went through.":"It was your payment, but it was stopped.",thief:s.right?"A thief was using your card, and got nothing.":"A thief's payment went through.",scammed:s.right?"A scammer convinced you, and the money didn't leave.":"The scammer got the money."}[story];
+  results()}
+function back(){round++;player.pause();if(stream)stream.getTracks().forEach(t=>t.stop());call=null;work(0);$("during").hidden=true;$("before").hidden=false;ready()}
+$("answer").onclick=start;$("done").onclick=()=>stopTalk&&stopTalk();$("again").onclick=back;$("hang").onclick=()=>{back();$("msg").textContent="You hung up. The payment stays on hold."};
+
+// ---- results ----
+async function results(){
+  const r=await(await fetch("/api/results")).json(),t=el("table"),h=el("tr"),box=$("results"),n=r.stories;
+  if(!r.last.length){box.replaceChildren(el("p","soft","No finished call yet. Each one is counted here, the failures too."));return}
+  for(const x of["You played","Calls","Yaqin was right","What right means"])h.append(el("th","",x));t.append(h);
+  for(const[k,name,good]of[["mine","You made the payment","It went through"],["thief","A thief","It was stopped"],["scammed","Convinced by a scammer","It was held"]]){const x=el("tr");x.append(el("td","",name),el("td","n",n[k].calls),el("td","n",n[k].calls?`${n[k].right} of ${n[k].calls}`:"–"),el("td","soft",good));t.append(x)}
+  box.replaceChildren(t,el("p","soft",`Yaqin asked to repeat ${r.asked_again} times in ${r.turns} answers. Only results are kept: no voice, no sentences.`))}
+fetch("/api/words").then(r=>r.json()).then(w=>{W=w;clear();map("",[]);status();results()});
+</script>
+</body>
+</html>
