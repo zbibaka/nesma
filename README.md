@@ -234,6 +234,19 @@ and 7 of 7 number sentences (one of them thanks to a rule in code, not the model
 had told them to pay (0 of 10). But a plain "nobody told me" was understood only 1 time in 4: safe, but an honest customer's payment would wait. Above 90% sure, it was right 18 times of 19.
 It is a small test with one speaker. None of these sentences are used for training or for choosing.
 
+**When it can't trust what it heard, it asks again** (`yaqin_listen.py`). Sirocco also listens to 3 copies of the sentence at other speeds: all 4 must mean the same thing, the model must be at
+least 70% sure, and for an answer that could release money there must be no sound without a word written for it.
+
+| | Understood | Asks again | Wrong | Wrong, and could release money |
+|---|---|---|---|---|
+| Real voice, 40 answers, without the check | 35 | 0 | 5 | 0 |
+| Real voice, with it | 28 | 12 | **0** | 0 |
+| Robot voices, 289 sentences at 4 noise levels, without | 933 | 93 | 130 | 25 |
+| Robot voices, with it | 840 | 266 | **50** | **8** |
+
+Here, mixing up *who* told the customer to pay counts as understood: the payment is held either way (that is why 33 of 40 becomes 35). The limits were set on the robot voices and on real DODa clips,
+so only the real-voice rows are a test. It can't catch a sentence that Sirocco hears wrong the same way every time.
+
 - **The 289 test sentences in the table were written by AI.** 118 of them chose the version, and mistakes on the others showed which
   situations to add to the training data and led to one extra rule, so these scores are a little flattering.
 - Its % means something now: with one temperature fitted on the 118, on the other call replies it says 89% on average and is right 88% of the time.
@@ -246,7 +259,8 @@ python yaqin_train.py      # self-check, needs the modal package; the steps are 
 ```
 `get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two
 translators blind, `yaqin_page.py` makes the results page,
-`yaqin_small.py` compresses the model and times it without a GPU, and `yaqin_voice_test.py` records and scores a test with a real voice. The training data and the trained weights are not in this repo.
+`yaqin_small.py` compresses the model and times it without a GPU, and `yaqin_voice_test.py` records and scores a test with a real voice.
+`yaqin_listen_test.py` makes the sounds that set the limits of `yaqin_listen.py`. The training data and the trained weights are not in this repo.
 
 **Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
 non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.

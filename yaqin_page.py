@@ -98,6 +98,7 @@ def voice() -> tuple[str, str]:
     return (f'<div class="card">Your real voice<b>{100 * n / of:.0f}%</b><span class="soft">{n} of {of}, spoken, heard by Sirocco</span></div>',
             f'<h2>Your voice test: {n} of {of}</h2><p class="soft">Call replies {"{} of {}".format(*count(calls))}, number sentences {"{} of {}".format(*count(got, lambda r: r["kind"] == "number"))}. '
             f'When above 90% sure on the call: right {sum(map(y.right, very))} of {len(very)}. One speaker, 40 sentences: a small test, but the only one with a real voice.</p>'
+            '<p class="soft">With the new listening check (not in the table below): 28 understood, 12 asked again, 0 wrong.</p>'
             f'<div class="wrap"><table><tr><th>Your situation</th><th>What Sirocco heard</th><th>What Yaqin understood</th><th></th></tr>{trs}</table></div>')
 
 

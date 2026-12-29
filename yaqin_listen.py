@@ -1,0 +1,74 @@
+"""Can Yaqin trust what it heard? If not, the answer is "unclear": it asks again, and the payment stays held.
+
+Three checks. The limits were set on robot voices with people talking behind and on real DODa clips (yaqin_listen_test.py), never on the owner's voice test:
+1. Misheard: Sirocco also listens to a slower, a slightly slower and a faster copy (listen_again.COPIES). All 4 must mean the same thing.
+2. Not sure: the model must be at least 70% sure.
+3. Dropped words: sound with no word written for it. "Nobody... only the man from the bank" must not become "nobody". Only for the answers that can release money.
+
+It can't catch a sentence Sirocco hears wrong the same way 4 times. Run this file to self-check.
+"""
+import math
+import subprocess
+from array import array
+
+from yaqin_model import LETTERS, TEMPERATURE
+
+SURE = 0.7
+RELEASE = {"me", "alone"}
+NAME = {v: k for k, v in LETTERS.items()}
+
+
+def levels(wav: bytes) -> list[int]:
+    """Loudness of each 20 ms of a clip, in dB."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "1", "-ar", "8000", "-f", "s16le", "pipe:1"], input=wav, capture_output=True, check=True, timeout=30).stdout
+    a = array("h", raw)
+    return [round(10 * math.log10(sum(x * x for x in a[i:i + 160]) / 160 / 32768 ** 2 + 1e-9)) for i in range(0, len(a) - 159, 160)]
+
+
+def dropped(loudness: list[int], words: list[dict]) -> bool:
+    """At least 0.2 s of sound, 16 dB above the quiet parts, more than 0.3 s away from any written word."""
+    quiet = sorted(x for x in loudness if x > -80)  # below: digital silence, not a room
+    if not quiet:
+        return False
+    limit = quiet[len(quiet) // 10] + 16
+    # shortcut: with no pause at all in the clip there is no quiet part to compare with, use a real speech detector if that happens
+    return sum(x > limit and not any(w["start"] - 0.3 <= i / 50 <= w["end"] + 0.3 for w in words) for i, x in enumerate(loudness)) >= 10
+
+
+def same(act: str) -> str:
+    return "told" if act.startswith("told_") else act  # whoever told them, the payment is held
+
+
+def call_act(answers: list[dict], loudness: list[int], words: list[dict]) -> str:
+    """answers: the model's % for each letter, from Sirocco's first listen, then from each copy. loudness, words: of the first listen."""
+    if len(answers) < 4:  # a listen failed
+        return "unclear"
+    acts = [NAME[max(p, key=p.get)] for p in answers]
+    p = {NAME[k]: v ** (1 / TEMPERATURE) for k, v in answers[0].items()}
+    sure = sum(v for k, v in p.items() if same(k) == same(acts[0])) / sum(p.values())
+    if len(set(map(same, acts))) > 1 or sure < SURE or acts[0] in RELEASE and dropped(loudness, words):
+        return "unclear"
+    return acts[0]
+
+
+def number_move(moves: list[dict]) -> dict:
+    """moves: what check_move gave for the first listen, then for each copy."""
+    return moves[0] if len(moves) == 4 and all(m == moves[0] for m in moves) else {"act": "unclear"}
+
+
+if __name__ == "__main__":
+    word = lambda a, b: {"word": "x", "start": a, "end": b}
+    clip = [-60] * 25 + [-20] * 50 + [-60] * 25 + [-30] * 40 + [-60] * 10  # speech from 0.5 to 1.5 s, then quieter from 2.0 to 2.8 s
+    assert dropped(clip, [word(0.5, 1.5)]) and not dropped(clip, [word(0.5, 1.5), word(2.0, 2.8)]) and dropped(clip, [])
+    assert not dropped([], []) and not dropped([-90] * 100, []) and not dropped([-60] * 100, [])
+    NOBODY, BANK, FAMILY, ME = {"I": 0.98, "J": 0.02}, {"I": 0.02, "J": 0.98}, {"I": 0.02, "M": 0.98}, {"A": 0.98, "B": 0.02}
+    both = [word(0.5, 1.5), word(2.0, 2.8)]
+    assert call_act([NOBODY] * 4, clip, both) == "alone" and call_act([ME] * 4, clip, both) == "me"
+    assert call_act([NOBODY] * 4, clip, both[:1]) == "unclear" == call_act([ME] * 4, clip, both[:1])  # the end was not written
+    assert call_act([BANK] * 4, clip, both[:1]) == "told_bank"  # held anyway: no need to ask
+    assert call_act([NOBODY, NOBODY, BANK, NOBODY], clip, both) == "unclear" and call_act([BANK, FAMILY, BANK, BANK], clip, both) == "told_bank"
+    assert call_act([{"I": 0.6, "J": 0.4}] * 4, clip, both) == "unclear" and call_act([{"J": 0.5, "M": 0.5}] * 4, clip, both) == "told_bank"
+    assert call_act([NOBODY] * 3, clip, both) == "unclear"
+    fix, yes = {"act": "correct", "place": 3, "new": "79"}, {"act": "yes"}
+    assert number_move([fix] * 4) == fix and number_move([fix, fix, yes, fix]) == {"act": "unclear"} == number_move([yes] * 3)
+    print("ok")
