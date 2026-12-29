@@ -2,7 +2,7 @@
 
 **Sirocco hears. Nesma turns what it heard into a number you can check.**
 
-[Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda)
+[Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda) · [Yaqin, the training sentences](https://huggingface.co/datasets/zbibaka/yaqin)
 
 | 58 real recordings, 6 speakers, simulated phone sound | Whole number right |
 |---|---|
@@ -260,7 +260,7 @@ python yaqin_train.py      # self-check, needs the modal package; the steps are 
 `get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two
 translators blind, `yaqin_page.py` makes the results page,
 `yaqin_small.py` compresses the model and times it without a GPU, and `yaqin_voice_test.py` records and scores a test with a real voice.
-`yaqin_listen_test.py` makes the sounds that set the limits of `yaqin_listen.py`. The training data and the trained weights are not in this repo.
+`yaqin_listen_test.py` makes the sounds that set the limits of `yaqin_listen.py`. Most of the training data is public: [zbibaka/yaqin](https://huggingface.co/datasets/zbibaka/yaqin), 33,317 rows, CC BY-NC 4.0. The trained weights are not published.
 
 **Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
 non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.
