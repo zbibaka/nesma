@@ -7,6 +7,7 @@ Sirocco hears, the small model says what was meant, yaqin_listen.py decides if t
 The model never writes a sentence and never touches the payment: Yaqin can only play the clips of yaqin_voice.py.
 The sound goes to two temporary Modal GPUs and is not kept. out/yaqin/calls.jsonl keeps the result of each call, with no sentence and no digits.
 """
+import functools
 import itertools
 import json
 import re
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,8 +25,8 @@ from urllib.parse import parse_qs, urlsplit
 
 from listen_again import COPIES
 from number_fixer import fix
-from yaqin_listen import RELEASE, SURE, chances, checks, levels, same
-from yaqin_model import MEANS, MOMENTS, call_prompt
+from yaqin_listen import MAYBE, RELEASE, SURE, SURE_ASK, chances, checks, final_act, levels, question
+from yaqin_model import MEANS, MOMENTS, QUESTIONS, call_prompt, question_chances, question_prompts
 from yaqin_voice import CALL as SAY, CLIPS, PAY
 
 HERE, PORT, IDLE, MAX_BODY = Path(__file__).parent, 8713, 600, 3_000_000
@@ -35,7 +37,7 @@ ENGLISH = {
     "call_hello": "Hello, this is Yaqin, the automatic assistant of Bank Tajriba. I will never ask you for a code or your card number.",
     **{k: f"There is a payment of {n:,} dirhams: {PLACE[k]}." for k, (n, _) in PAY.items()},
     "call_yours": "Is this payment yours?", "call_who_told": "Who told you to pay this?",
-    "call_stopped": "Done, I stopped the payment. Shall I block the card too?", "call_through": "Thank you, the payment will go through. Goodbye.",
+    "call_stopped": "Done, I stopped the payment. If you block the card too, you'll need a new one. Shall I block it?", "call_block": "Shall I block the card?", "call_through": "Thank you, the payment will go through. Goodbye.",
     "call_blocked": "The card is blocked, and the bank will call you. Goodbye.", "call_held": "The payment stays on hold until someone from the bank calls you. Goodbye.",
     "call_again": "Sorry, I didn't hear you well. Please say it again.", "call_code": "Careful! Don't give the code to anyone, not even to me.",
     "call_prove": "You're right. Hang up, and call the number on the back of your card. The payment will stay on hold.",
@@ -43,8 +45,82 @@ ENGLISH = {
     "warn_prize": "You never have to pay for a real prize. The payment is still on hold.", "warn_job": "A real job never asks you for money. The payment is still on hold.",
     "warn_family": "Call them yourself, on the number you already had, and make sure it's really them. The payment is still on hold.",
     "warn_other": "If someone told you to pay, check with them first. The payment is still on hold.",
+    "ask_card": "I can't tell you the full number. It ends in 27 83. But a scammer can know these digits too. If you have a doubt, hang up and call the bank.",
+    "ask_source": "It's the number you gave the bank.",
+    "ask_name": "I don't say your details on the phone, because I can't be sure who I'm talking to.",
+    "ask_busy": "No problem. When you're free, call the number on the back of your card. The payment stays on hold. Goodbye.",
+    "ask_record": "No, your voice isn't recorded.",
+    "ask_details": "That's all I have. You'll find the full details in the bank's app.",
+    "ask_why_held": "It doesn't look like the payments you usually make. I only want to check with you.",
+    "ask_money_left": "No, this money hasn't left. The payment is on hold.",
+    "ask_hurry": "I understand, but I can't rush it. Just answer the question.",
+    "ask_what_to_say": "I can't tell you what to answer. Just tell me the truth.",
+    "ask_others": "I only see this one. Check your account, and if you find something you don't know, call the bank.",
+    "ask_balance": "I don't say that on the phone. Look in the app or at your branch.",
+    "ask_refund": "I can't promise. Call the bank now, and file a written complaint at your branch.",
+    "ask_in_hand": "To pay online they don't need the card. Its number can be enough.",
+    "ask_stolen_how": "I can't know from here. It could be a fake message, a website or a cash machine.",
+    "ask_who_did": "I don't know. The police are the ones who can investigate.",
+    "ask_reuse": "No. Once it's blocked it stops working for good, and you need a new one.",
+    "ask_new_card": "It depends on the bank. Ask your branch.",
+    "ask_police": "Yes, file a complaint with the police or the gendarmerie, and keep the report.",
+    "ask_wants_code": "No, I never ask for that. Just answer the question.",
+    "ask_safe": "No! Don't move a single dirham. The bank never asks you for that.",
+    "ask_link": "No, don't click any link. Open the bank's app yourself.",
+    "ask_gave_code": "Hang up now, call the number on the back of your card, and tell them to block it. This payment stays on hold.",
+    "ask_french": "Sorry, I only speak Darija.",
+    "ask_hello": "I'm fine, thank you. Back to the payment.",
+    "ask_other": "Sorry, I can only help with this payment.",
 }
-QUESTION = {"yours": "call_yours", "told": "call_who_told", "block": "call_stopped"}
+ANSWER = {t: f"ask_{t}" for t in QUESTIONS if t not in ("who", "prove", "what", "lost")} | {"code": "call_code", "human": "call_held", "told_to": "warn_bank"}  # question -> the clip that answers it. The 4 others have their own rule
+ENDS = {"busy", "human", "gave_code", "told_to"}  # after these the call stops, and the payment stays held
+QUESTION = {"yours": "call_yours", "told": "call_who_told", "block": "call_block"}
+ASKED = {  # question -> one way people ask it. For the list on the page
+    "Who is calling?": {
+        "who": ("شكون معايا؟ واش نتا روبو؟", "Who is this? Are you a robot?"),
+        "prove": ("كيفاش نعرف بلي نتوما البنك بصح؟", "How do I know you're really the bank?"),
+        "card": ("أشمن كارط؟ عطيني الرقم ديالها.", "Which card? Tell me its number."),
+        "source": ("منين جبتي النمرة ديالي؟", "Where did you get my number?"),
+        "name": ("شنو سميتي أنا؟", "What's my name, then?"),
+        "human": ("بغيت نهضر مع شي بنادم.", "I want to talk to a person."),
+        "busy": ("أنا مشغول، عيط ليا من بعد.", "I'm busy, call me later."),
+        "record": ("واش كتسجلو المكالمة؟", "Are you recording this?"),
+    },
+    "The payment": {
+        "what": ("أشمن عملية؟ شحال؟ فين؟", "Which payment? How much? Where?"),
+        "details": ("أشمن حانوت؟ فوقاش؟", "Which shop exactly? What time?"),
+        "why_held": ("علاش وقفتوها؟", "Why did you stop it?"),
+        "money_left": ("واش الفلوس مشاو؟", "Is my money gone?"),
+        "hurry": ("دوزها دابا، راني مزروب!", "Let it through now, I'm in a hurry!"),
+        "what_to_say": ("شنو خاصني نقول باش تدوز؟", "What do I have to say so it goes through?"),
+        "others": ("واش كاينين شي عمليات خرين؟", "Are there other strange payments?"),
+        "balance": ("شحال عندي فالحساب؟", "How much is in my account?"),
+        "refund": ("مشاو ليا الفلوس من قبل، واش غادي ترجعوهم ليا؟", "Money was already taken before. Will I get it back?"),
+    },
+    "The card and the thief": {
+        "in_hand": ("الكارط عندي فيدي، كيفاش تخلصو بها؟", "The card is in my hand. How could someone pay with it?"),
+        "stolen_how": ("كيفاش وصلو للكارط ديالي؟", "How did they get my card?"),
+        "who_did": ("شكون لي دارها؟", "Who did it?"),
+        "reuse": ("إلا وقفتي الكارط، واش نقدر نعاود نخدم بها؟", "If you block it, can I use it again?"),
+        "new_card": ("فوقاش غادي ناخد كارط جديدة؟ وبشحال؟", "When do I get a new card? How much?"),
+        "lost": ("الكارط تسرقات ليا. / تلفات ليا.", "My card was stolen. / I lost it."),
+        "police": ("واش نمشي عند البوليس؟", "Should I go to the police?"),
+    },
+    "The dangerous ones": {
+        "code": ("جاني واحد الكود، نقراه ليك؟", "I got a code. Shall I read it to you?"),
+        "wants_code": ("واش بغيتي رقم الكارط ولا الكود؟", "Do you want my card number or my PIN?"),
+        "safe": ("واش نحول فلوسي لشي حساب آخر باش نحميهم؟", "Should I move my money to another account to protect it?"),
+        "link": ("جاني واحد الميساج فيه رابط، نكليكي عليه؟", "I got a message with a link. Should I click?"),
+        "gave_code": ("عطيت الكود لواحد عيط ليا.", "I gave the code to someone who called me."),
+        "told_to": ("واحد من البنك قال ليا نخلص.", "Someone from the bank told me to pay."),
+    },
+    "Everything else": {
+        "french": ("واش كتهضر بالفرنسية؟", "Do you speak French?"),
+        "hello": ("كيداير، لاباس؟", "Hi, how are you?"),
+        "other": ("واش نقدر ناخد كريدي؟", "Can I get a loan? (or anything else)"),
+    },
+}
+ASIDES = 8  # questions answered in one call
 STORIES = {"mine": {"through"}, "thief": {"blocked", "held"}, "scammed": {"held", "blocked"}}  # how each one should end
 
 
@@ -66,23 +142,29 @@ class Call:
         return ["call_hello", self.payment, "call_yours"]
 
     def hear(self, act: str) -> tuple[list[str], str]:
-        """act: a meaning, "unclear" or "code" -> (the clips to play, the rule that chose them)."""
+        """act: a meaning, "code", or "ask_" and a question -> (the clips to play, the rule that chose them)."""
         assert self.end is None
         if act == "unclear":
             self.lost += 1
             if self.lost > 2:
                 return self.stop("held", "call_held", "Not clear 3 times. I don't guess: the payment stays held and a person will call.")
             return ["call_again"], "I don't trust what I understood, so I ask again instead of guessing. The payment stays held."
-        if act in ("who", "what", "code"):
+        act = {"ask_lost": "not_me", "ask_code": "code"}.get(act, act)  # a card that was lost or stolen: the payment can't be theirs
+        topic = act[4:] if act.startswith("ask_") else None
+        if topic in ENDS:
+            return self.stop("held", ANSWER[topic], f"They say something that ends the call ({QUESTIONS[topic]}). I answer, and the payment stays held.")
+        if topic or act in ("who", "what", "code"):
             self.asides += 1
-            if self.asides > 3:
+            if self.asides > ASIDES:
                 return self.stop("held", "call_held", "Too many turns without an answer. The payment stays held and a person will call.")
             first, why = {"who": ("call_hello", "They ask who I am: I say it, then ask my question again."), "what": (self.payment, "They ask about the payment: I repeat it, then ask again."),
-                          "code": ("call_code", "They said a code. I warn them, forget it, and ask again.")}[act]
+                          "code": ("call_code", "They said a code, or got one. I warn them, forget it, and ask again.")}.get(act) or (ANSWER[topic], f"They ask something ({QUESTIONS[topic]}). I play the answer from my list, then ask again. An answer never moves the payment.")
             return [first, QUESTION[self.at]], why
         if act == "prove":
             return self.stop("held", "call_prove", "They doubt it's really the bank, and they're right to check. The payment stays held.")
         if act == "not_me":
+            if self.at == "block":
+                return ["call_block"], "The payment is already stopped. I ask about the card again."
             self.at = "block"
             return ["call_stopped"], "It isn't their payment: I stop it. Now I ask about the card."
         if act == "me" and self.at == "yours":
@@ -105,7 +187,7 @@ class Call:
 
 # ---- one answer, step by step: the page shows each step as it arrives ----
 
-models, last, state = {}, {"ears": 0.0, "mind": 0.0}, {"ears": "waking up", "mind": "waking up"}
+models, last, state = {}, {"ears": 0.0, "mind": 0.0}, {"ears": "asleep", "mind": "asleep"}
 
 
 def use(name: str, method: str, *args):
@@ -166,6 +248,14 @@ def turn(call: Call, sound: bytes):
         yield {"step": "checked", "listens": [{"name": n, "text": "" if x else t, "code": x, "act": a} for n, t, x, a in zip(COPIES, texts, hidden, c["acts"][1:])],
                "ok": c["ok"], "sure": round(c["sure"], 4), "word": c["word"], "act": c["act"], "seconds": again["seconds"]}
         act, sure = "unclear" if False in c["ok"].values() else c["act"], round(c["sure"], 4)
+        if {act, c["act"]} & MAYBE:  # is it one of the questions it knows?
+            t1, heard = time.time(), [h["text"], *(t for t, x in zip(texts, hidden) if not x)]
+            lists = use("mind", "think", [p for t in heard for p in question_prompts(t.strip() or "...")], "ask")["p"]
+            topics = question([lists[i:i + 3] for i in range(0, len(lists), 3)])
+            act = final_act(act, c["act"], topics)
+            if act != "unclear" and act != c["act"]:
+                sure = round(max(topics.values()), 4)  # the question step decided
+            yield {"step": "asked", "topics": [{"topic": t, "p": round(topics[t], 4)} for t in sorted(topics, key=topics.get, reverse=True)[:5]], "act": act, "sure": sure, "seconds": round(time.time() - t1, 2)}
         if True in hidden:  # one listen heard a code: treat it as one
             act = "code"
     say, why = call.hear(act)
@@ -190,6 +280,28 @@ def results() -> dict:
             "asked_again": sum(t["act"] == "unclear" for r in rows for t in r["turns"]), "turns": sum(len(r["turns"]) for r in rows), "last": rows[-8:][::-1]}
 
 
+@functools.cache
+def about() -> dict:
+    """The model's own numbers for the page, all from the saved score files (yaqin_page.py reads the same ones)."""
+    import yaqin_page as p
+    import yaqin_train as y
+    from yaqin_questions_test import tally
+    before, after = p.hands("base"), p.hands("cal")
+    kind = lambda k: lambda r: r["kind"] == k
+    made = Counter(r["kind"] for r in y.read(y.OUT / "train.jsonl"))
+    edges, bins = (0.6, 0.8, 0.9, 0.97, 1.01), [[] for _ in range(5)]
+    for r in after:
+        if r["kind"] == "call":
+            bins[next(i for i, e in enumerate(edges) if p.percent(r) < e)].append(r)
+    money = [[p.y.results(x)[k].split("/") for x in (before, after)] for k in ("not mine, read as mine", "somebody told me, read as nobody", "wrong pair changed")]
+    return {"replay": json.loads((y.OUT / "replay.json").read_text(encoding="utf-8")),
+            "rows": sum(made.values()), "calls": p.count(after, kind("call")), "numbers": p.count(after, kind("number")), "numbers_before": p.count(before, kind("number"))[0],
+            "versions": [[n, *p.count(p.hands(n))] for n in ("base", "sft1", "sft2", "v3a", "blend", "cal")],
+            "sureness": [[sum(map(p.percent, b)) / len(b), sum(map(y.right, b)), len(b)] for b in bins if b],
+            "money": money, "questions": {name: tally(name) for name in ("written", "spoken")},
+            "voice": [27, 12, 1], "robots": [808, 272, 76, 4]}  # these two: yaqin_listen_test.py score voice / robots, 2026-12-29
+
+
 # ---- the page ----
 
 calls = {}
@@ -202,7 +314,7 @@ def wake():
     with wave.open(b, "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(8000), w.writeframes(bytes(16000))
     p = call_prompt("...", "yours", "...")
-    for name, jobs in (("ears", [("run", [{"id": "wake", "audio_key": "phone", "digits": False, "wav": b.getvalue()}]), ("listen_again", b.getvalue(), COPIES)]), ("mind", [("think", [p]), ("think", [p] * 3)])):
+    for name, jobs in (("ears", [("run", [{"id": "wake", "audio_key": "phone", "digits": False, "wav": b.getvalue()}]), ("listen_again", b.getvalue(), COPIES)]), ("mind", [("think", [p]), ("think", [p] * 3), ("think", question_prompts("...") * 4, "ask")])):
         if state[name] != "ready" or time.time() - last[name] > IDLE:
             state[name] = "waking up"
         threading.Thread(target=try_wake, args=(name, jobs), daemon=True).start()
@@ -246,8 +358,10 @@ class Page(BaseHTTPRequestHandler):
         if clip and clip[1] in SAY and (CLIPS / f"{clip[1]}.mp3").exists():
             return self.send(200, (CLIPS / f"{clip[1]}.mp3").read_bytes(), "audio/mpeg")
         if self.path == "/api/words":
-            return self.send(200, {"say": {k: [t, ENGLISH[k]] for k, t in SAY.items()}, "means": MEANS, "acts": {m: a for m, (_, a) in MOMENTS.items()}, "sure": SURE, "release": sorted(RELEASE),
+            return self.send(200, {"say": {k: [t, ENGLISH[k]] for k, t in SAY.items()}, "means": MEANS, "acts": {m: a for m, (_, a) in MOMENTS.items()}, "questions": QUESTIONS, "asked": ASKED, "answers": {"who": "call_hello", "prove": "call_prove", "what": "pay_1", "lost": "call_stopped"} | ANSWER, "sure": SURE, "sure_ask": SURE_ASK, "release": sorted(RELEASE),
                                    "payments": {k: [n, PLACE[k]] for k, (n, _) in PAY.items()}})
+        if self.path == "/api/about":
+            return self.send(200, about())
         if self.path == "/api/status":
             return self.send(200, {n: "asleep" if s == "ready" and time.time() - last[n] > IDLE else s for n, s in state.items()})
         if self.path == "/api/results":
@@ -300,6 +414,7 @@ class Page(BaseHTTPRequestHandler):
 
 def check():
     global LOG
+    ANSWER_ACTS = [f"ask_{t}" for t in ANSWER]
     import tempfile
     from unittest.mock import patch
     from yaqin_model import LETTERS
@@ -318,7 +433,15 @@ def check():
     for who in ("bank", "prize", "job", "family", "other"):
         assert play("me", "told_" + who) == ("held", ["warn_" + who])
     assert play("not_me", "yes")[0] == "blocked" and play("not_me", "no")[0] == play("not_me", "prove")[0] == "held" == play("unsure")[0]
-    assert play("me", "not_me", "yes")[0] == "blocked" and play("unclear", "unclear")[0] is None and play(*["unclear"] * 3)[0] == "held" == play(*["who"] * 4)[0]
+    assert play("me", "not_me", "yes")[0] == "blocked" and play("unclear", "unclear")[0] is None and play(*["unclear"] * 3)[0] == "held" == play(*["who"] * (ASIDES + 1))[0]
+    assert set(QUESTIONS) == {t for g in ASKED.values() for t in g} and set(ANSWER.values()) <= set(SAY) and ENDS <= set(ANSWER)
+    for act in ANSWER_ACTS:  # a question never moves the payment, wherever it comes
+        for before in ((), ("me",), ("not_me",)):
+            c = Call("pay_1", "mine")
+            [c.hear(b) for b in before]
+            at, say = c.at, c.hear(act)[0]
+            assert (c.end == "held") == (act[4:] in ENDS) and c.at == at and say[0] == ANSWER[act[4:]] and all(x in SAY for x in say)
+    assert play("ask_lost", "yes")[0] == "blocked" and play("me", "ask_card", "alone")[0] == "through" and play("ask_card", "alone")[0] is None
     for acts in itertools.product([*MEANS, "code"], repeat=4):  # every call of 4 answers
         end = play(*acts)[0]
         assert end != "through" or "me" in acts and acts[acts.index("me") + 1:].count("alone") and not {"not_me", "prove"} & set(acts[:acts.index("alone", acts.index("me"))]), acts
@@ -332,14 +455,22 @@ def check():
         if name == "ears":
             return ears(method)(*a)
         saw.extend(p[1]["content"] for p in a[0])
-        letters = lambda p: {l: 0.99 if (l == LETTERS["alone"] if "حتى واحد" in p else l == LETTERS["told_bank"] if "البنك" in p else l == LETTERS["me"]) else 0.001 for l in re.findall(r"^([A-O]): ", p, re.M)}
+        if a[1:] == ("ask",):
+            return {"p": [{l: 0.98 if l == ("D" if "أشمن كارط" in p[1]["content"] and "the card's number" in p[1]["content"] else "O") else 0.001 for l in "ABCDEFGHIJKO"} for p in a[0]]}
+        letters = lambda p: {l: 0.99 if (l == LETTERS["alone"] if "حتى واحد" in p else l == LETTERS["prove"] if "كارط" in p else l == LETTERS["told_bank"] if "البنك" in p else l == LETTERS["me"]) else 0.001 for l in re.findall(r"^([A-O]): ", p, re.M)}
         return {"p": [letters(p[1]["content"]) for p in a[0]], "seconds": 0.01}
     mine = LOG
     with tempfile.TemporaryDirectory() as tmp, patch(f"{__name__}.use", use_), patch(f"{__name__}.to_phone", lambda s: s), patch(f"{__name__}.levels", lambda w: []):
         LOG = Path(tmp) / "calls.jsonl"
         c = Call("pay_1", "scammed")
         steps = list(turn(c, b"x"))
-        assert [s["step"] for s in steps] == ["heard", "thought", "checked", "decided"] and steps[-1]["say"] == ["call_who_told"]
+        assert [s["step"] for s in steps] == ["heard", "thought", "checked", "asked", "decided"] and steps[-1]["say"] == ["call_who_told"]
+        said.update(text="أشمن كارط؟", again="أشمن كارط")
+        steps = list(turn(c, b"x"))
+        assert [s["step"] for s in steps] == ["heard", "thought", "checked", "asked", "decided"] and steps[-1]["say"] == ["ask_card", "call_who_told"] and c.at == "told", steps
+        said.update(text="حتى واحد، أشمن كارط؟", again="حتى واحد، أشمن كارط؟")
+        r = list(turn(c, b"x"))[-1]
+        assert r["act"] == "unclear" and r["end"] is None  # "nobody", but the other reading sees a question: never through
         said.update(text="حتى واحد", again="واحد من البنك")
         r = list(turn(c, b"x"))[-1]
         assert r["act"] == "unclear" and r["end"] is None  # the copies heard somebody: never through
@@ -367,8 +498,7 @@ def main():
         models["ears"] = sirocco_modal.Sirocco.with_options(scaledown_window=IDLE, max_containers=1)()
         models["mind"] = Brain()
         threading.Thread(target=six.serve_forever, daemon=True).start()
-        wake()
-        print(f"Open http://localhost:{PORT}   (Ctrl+C to stop)", flush=True)
+        print(f"Open http://localhost:{PORT}   (Ctrl+C to stop). The GPUs start with the button \"Wake Yaqin up\".", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -13,9 +13,10 @@ import subprocess
 from array import array
 
 from number_fixer import norm
-from yaqin_model import LETTERS, TEMPERATURE
+from yaqin_model import LETTERS, TEMPERATURE, question_chances
 
 SURE = 0.7
+SURE_ASK = 0.7  # the question step, same limit: 0.6 gave 8 more wrong answers on the robot voices for 2 more questions understood
 RELEASE = {"me", "alone"}
 NAME = {v: k for k, v in LETTERS.items()}
 NO = {"لا", "ماشي", "مشي", "نو", "نون", "نونو", "ابدا"}
@@ -74,6 +75,27 @@ def call_act(*heard) -> str:
     return "unclear" if False in c["ok"].values() else c["act"]
 
 
+MAYBE = {"who", "prove", "what", "unclear", "unsure"} | RELEASE  # is it one of the questions of yaqin_model.QUESTIONS? Also asked before an answer that could release money, where it can only object: "I lost my card" was once read as "it was me"
+
+
+def question(lists: list[list[dict]]) -> dict[str, float]:
+    """lists: for each listen, what the model "ask" gave for the 3 lists. -> % for each topic and "none", the mean of the listens."""
+    each = [question_chances(x) for x in lists]
+    return {t: sum(p[t] for p in each) / len(each) for t in each[0]}
+
+
+def final_act(act: str, first: str, topics: dict[str, float]) -> str:
+    """act: what the checks left ("unclear" if they failed). first: the first reading. topics: from question(). Never an answer that can release money, unless it was already there."""
+    if act not in MAYBE and first not in MAYBE:
+        return act
+    top = max(topics, key=topics.get)
+    if topics[top] < SURE_ASK:
+        return "unclear" if act == "prove" else act  # "prove" ends the call: not on a doubt
+    if act in RELEASE and top != "none":
+        return "unclear"  # one reading says "it was me", the other says it's a question: ask again
+    return act if top == "none" else top if top in ("who", "prove", "what") else f"ask_{top}"
+
+
 def number_move(moves: list[dict]) -> dict:
     """moves: what check_move gave for the first listen, then for each copy."""
     return moves[0] if len(moves) == 4 and all(m == moves[0] for m in moves) else {"act": "unclear"}
@@ -94,6 +116,11 @@ if __name__ == "__main__":
     assert call_act([NOBODY] * 3, clip, both, "") == "unclear"
     assert opposite("me", "لا لا راه أنا") and opposite("me", "ديال أمتى هادي") and not opposite("me", "اه انا، ماشي مشكل") and not opposite("not_me", "لا")
     assert opposite("alone", "حتى واحد غير السيد ديال البنك") and not opposite("alone", "لا، حتى واحد") and not opposite("alone", "بوحدي أسيدي") and call_act([ME] * 4, clip, both, "لا") == "unclear"
+    sure = lambda i: [{**dict.fromkeys("ABCDEFGHIJK", 0.001), "O": 0.01, **({"ABCDEFGHIJK"[i % 11]: 0.98} if g == i // 11 else {"O": 0.98})} for g in range(3)]
+    card, none = question([sure(3)] * 4), question([sure(99)] * 4)
+    assert final_act("prove", "prove", card) == final_act("unclear", "me", card) == "ask_card" and final_act("prove", "prove", none) == "prove" and final_act("me", "me", none) == "me" and final_act("me", "me", card) == final_act("alone", "alone", card) == "unclear"
+    assert final_act("not_me", "not_me", card) == "not_me" and final_act("alone", "alone", question([sure(3), sure(20), sure(99), sure(8)])) == "alone"
+    assert final_act("prove", "prove", question([sure(3), sure(20), sure(99), sure(8)])) == "unclear" and final_act("unclear", "me", none) == "unclear"
     fix, yes = {"act": "correct", "place": 3, "new": "79"}, {"act": "yes"}
     assert number_move([fix] * 4) == fix and number_move([fix, fix, yes, fix]) == {"act": "unclear"} == number_move([yes] * 3)
     print("ok")

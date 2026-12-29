@@ -9,7 +9,7 @@ import modal
 from sirocco_modal import app
 from yaqin_train import ROOT, chain, models, trainer
 
-MODEL = "cal"
+MODEL, ASK = "cal", "ask"  # what an answer means; which question it is (yaqin_questions_train.py)
 image = trainer.add_local_python_source("sirocco_modal", "yaqin_train", "yaqin_brain")
 
 
@@ -18,15 +18,15 @@ class Brain:
     @modal.enter()
     def load(self):
         from yaqin_train import load
-        self.model, self.tok = load(MODEL)
+        self.models = {n: load(n) for n in (MODEL, ASK)}
 
     @modal.method()
-    def think(self, prompts: list[list[dict]]) -> dict:
-        """prompts: from yaqin_model.call_prompt. The model's % for each letter, for each prompt."""
+    def think(self, prompts: list[list[dict]], name: str = MODEL) -> dict:
+        """prompts: from yaqin_model.call_prompt, or question_prompts for the model ASK. The model's % for each letter, for each prompt."""
         import time
         from yaqin_train import answer
         t = time.time()
-        got = answer(self.model, self.tok, [{"kind": "call", "messages": [*p, {"role": "assistant", "content": "O"}]} for p in prompts])
+        got = answer(*self.models[name], [{"kind": "call", "messages": [*p, {"role": "assistant", "content": "O"}]} for p in prompts])
         return {"p": [g["p"] for g in got], "seconds": round(time.time() - t, 3)}
 
 

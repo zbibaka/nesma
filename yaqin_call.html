@@ -5,96 +5,212 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside Yaqin</title>
 <style>
-:root{color-scheme:light;--bg:#f5f5f2;--card:#fff;--line:#e2e2dd;--soft-bg:#eeeeea;--ink:#191919;--soft:#5c5c5c;--blue:#1f6fc9;--blue-bg:#e4effb;--good:#0a7d1c;--good-bg:#e3f4e5;--bad:#b92a2b;--bad-bg:#fde4e4;--warn:#805300;--warn-bg:#fcf0d4}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101112;--card:#191a1c;--line:#2e3033;--soft-bg:#26282b;--ink:#efefef;--soft:#a6a8ab;--blue:#6cb0f5;--blue-bg:#16293d;--good:#4fce62;--good-bg:#15301a;--bad:#f58a8b;--bad-bg:#451e1f;--warn:#f7bd45;--warn-bg:#3a2d0e}}
+:root{color-scheme:light;--bg:#f7f7f5;--card:#fff;--line:#dededa;--soft-bg:#eeeeea;--ink:#17171c;--soft:#5d5d66;--blue:#3a41c6;--blue-bg:#e8e9fb;--on-blue:#fff;--good:#0a7440;--good-bg:#e0f3e7;--bad:#b3282d;--bad-bg:#fbe5e4;--warn:#7d5200;--warn-bg:#faefd2;--grey:#a9a9b2;
+--serif:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1015;--card:#17181f;--line:#2c2e38;--soft-bg:#23252e;--ink:#eeeef2;--soft:#a5a6b1;--blue:#99a0ff;--blue-bg:#23264a;--on-blue:#10112b;--good:#56cd8a;--good-bg:#12301f;--bad:#f58a8b;--bad-bg:#451e1f;--warn:#f0bb52;--warn-bg:#372a0d;--grey:#5e606c}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
-header{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;padding:14px 22px;background:var(--card);border-bottom:1px solid var(--line)}
-h1{font-size:19px;margin:0}h2{font-size:16px;margin:0}h3{font-size:14px;margin:18px 0 6px}
-.soft{color:var(--soft);font-size:14px}.right{margin-left:auto}
-main{display:grid;grid-template-columns:clamp(230px,34%,370px) minmax(0,1fr);gap:16px;max-width:1240px;margin:auto;padding:18px 22px 50px;align-items:start}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;min-height:52px}
+nav a{text-decoration:none;font-size:15px;color:var(--soft)}nav a:hover{color:var(--ink)}
+nav .brand{display:flex;align-items:center;gap:9px;font:600 19px var(--serif);color:var(--ink)}
+.star{width:20px;height:20px;fill:var(--blue)}
+#awake{margin-left:auto;font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;white-space:nowrap}
+#awake::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grey)}#awake.ready::before{background:var(--good)}#awake.busy::before{background:var(--warn)}
+h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,4.6vw,54px);line-height:1.08}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.15}
+h3{font-size:16px;margin:0}
+p{margin:0}.lead{color:var(--soft);font-size:18px;max-width:58ch}
+.soft{color:var(--soft);font-size:14px}
+section.part{padding-top:72px}section.part>.lead{margin:12px 0 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+button{font:inherit;padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.main,.go{background:var(--blue);border:1px solid var(--blue);color:var(--on-blue);font-weight:600}
+button.main{width:100%;padding:12px}.go{display:inline-block;text-decoration:none;border-radius:8px;padding:11px 20px}
+button:disabled{opacity:.5;cursor:default}:is(button,a,summary,select):focus-visible,input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.ar{direction:rtl;text-align:right;font-size:18px;overflow-wrap:anywhere}
+.n{font-variant-numeric:tabular-nums}
+/* top */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding:56px 24px 0}
+.hero .lead{margin:20px 0 26px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:56px;border-block:1px solid var(--line)}
+.facts div{padding:18px 20px 18px 0}.facts div+div{padding-left:20px;border-left:1px solid var(--line)}
+.facts b{display:block;font:500 32px/1.2 var(--serif);font-variant-numeric:lining-nums tabular-nums}
+/* the mind: a sentence, its line chart, its bars */
+.asked{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:14px;color:var(--soft)}
+.words{direction:rtl;font-size:clamp(20px,2.2vw,26px);line-height:1.6;min-height:42px;margin-top:6px}
+.words span{color:var(--grey);cursor:default}.words span.said{color:var(--ink)}.words span.at{color:var(--blue)}
+.trace{display:block;width:100%;height:200px;margin-top:6px;touch-action:pan-y}
+.trace path{fill:none;stroke:var(--grey);stroke-width:1.5}.trace path.lead{stroke:var(--blue);stroke-width:2.5}
+.trace line{stroke:var(--line)}.trace .need{stroke:var(--soft);stroke-dasharray:2 4}.trace .cursor{stroke:var(--blue);stroke-opacity:.4}
+.trace text{fill:var(--soft);font-size:12px}.trace text.lead{fill:var(--ink);font-weight:600;font-size:13px}.trace circle{fill:var(--blue);stroke:var(--card);stroke-width:2}
+.controls{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap}.controls select{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;flex:1;min-width:0;max-width:100%}
+.bar{display:grid;grid-template-columns:minmax(110px,40%) 1fr 46px;gap:12px;align-items:center;padding:3px 0;font-size:14px;color:var(--soft)}.bar.top{color:var(--ink);font-weight:600}
+.track{position:relative;height:10px;border-radius:0 4px 4px 0;background:var(--soft-bg)}.track i{display:block;height:100%;width:0;border-radius:0 4px 4px 0;background:var(--grey);transition:width .25s}.top .track i{background:var(--blue)}
+.bars .track::after{content:"";position:absolute;left:var(--need,70%);top:-3px;bottom:-3px;border-left:2px dotted var(--soft)}
+.pct{text-align:right;font-variant-numeric:tabular-nums}
+@media(min-width:1080px){#bars{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}}
+/* the call */
+.live{display:grid;grid-template-columns:clamp(240px,33%,370px) minmax(0,1fr);gap:16px;align-items:start}
+.live>.card{position:sticky;top:65px}.live:has(#during:not([hidden])) .learn{display:none}.live:has(#during:not([hidden])) .head{margin-bottom:10px}
 .brain{display:grid;gap:12px}
-button{font:inherit;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;cursor:pointer}
-button.main{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:600;width:100%;padding:13px}
-button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
 .role{display:block;position:relative;margin:8px 0;cursor:pointer}.role input{position:absolute;opacity:0}
-.role>span{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 13px}.role input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.role b,.role .soft{display:block}
-.pay{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--soft-bg);border-radius:10px;padding:12px 14px}.pay strong{display:block;font-size:20px}
+.role>span{display:block;border:1px solid var(--line);border-radius:8px;padding:10px 13px}.role input:checked+span{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}.role b,.role .soft{display:block}
+.pay{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--soft-bg);border-radius:8px;padding:12px 14px}.pay strong{display:block;font-size:20px}
 .pill{border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--warn-bg);color:var(--warn)}.pill.through{background:var(--blue-bg);color:var(--blue)}.pill.blocked{background:var(--bad-bg);color:var(--bad)}
 #talk{display:grid;gap:8px;margin:14px 0;max-height:46vh;overflow:auto}
-.say{max-width:92%;border-radius:12px;padding:9px 13px;background:var(--soft-bg)}.say.me{justify-self:end;background:var(--blue-bg)}
-.ar{direction:rtl;text-align:right;font-size:18px;overflow-wrap:anywhere}.say .soft{font-size:13px}
-#mic{border:1px solid var(--line);border-radius:12px;padding:12px}#mic.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}#now{font-weight:600}
+.say{max-width:92%;border-radius:10px;padding:9px 13px;background:var(--soft-bg)}.say.me{justify-self:end;background:var(--blue-bg)}.say .soft{font-size:13px}
+#mic{border:1px solid var(--line);border-radius:10px;padding:12px}#mic.on{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}#now{font-weight:600}
 canvas{display:block;width:100%;height:44px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-/* the brain */
-.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center;font-size:14px}
-.node{border:1px solid var(--line);border-radius:10px;padding:9px 6px;color:var(--soft)}.node b{display:block;font-size:15px}.node.now{border-color:var(--blue);background:var(--blue-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--blue)}.node.past{color:var(--ink);border-color:var(--ink)}
-.head{display:flex;gap:10px;align-items:center;margin-bottom:10px}.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft-bg);display:grid;place-items:center;font-size:14px;font-weight:700}
-.stage{transition:border-color .2s}.stage.work{border-color:var(--blue)}.stage.work .num{background:var(--blue);color:var(--card)}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--soft)}
+.meters div{padding:12px 16px;font-size:13px}.meters div+div{border-left:1px solid var(--line)}.meters b{display:block;color:var(--ink);font:500 26px/1.25 var(--mono);font-variant-numeric:tabular-nums}#m-sure{color:var(--blue)}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:13px}
+.node{border:1px solid var(--line);border-radius:8px;padding:8px 6px;color:var(--soft)}.node b{display:block;font-size:15px}.node.now{border-color:var(--blue);background:var(--blue-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--blue)}.node.past{color:var(--ink);border-color:var(--ink)}
+.head{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}.num{flex:none;font:500 14px var(--mono);color:var(--soft)}.learn{font-size:14px;color:var(--soft);margin-bottom:12px;max-width:70ch}
+.stage{transition:border-color .2s}.stage.work{border-color:var(--blue)}.stage.work .num{color:var(--blue)}
 .tag{margin-left:auto;font-size:13px;color:var(--soft);text-align:right}.tag.live{color:var(--blue);font-weight:600}
-#heard{min-height:32px;font-size:22px}#heard.live{color:var(--soft)}
-.big{display:flex;align-items:baseline;gap:12px;min-height:46px;flex-wrap:wrap}.big strong{font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}.big span{font-size:17px}
-.bar{display:grid;grid-template-columns:minmax(120px,44%) 1fr 46px;gap:12px;align-items:center;padding:3px 0;font-size:14px;color:var(--soft)}.bar.top{color:var(--ink);font-weight:600}
-.track{position:relative;height:12px;border-radius:4px;background:var(--soft-bg)}.track i{display:block;height:100%;width:0;border-radius:4px;background:var(--soft);opacity:.55;transition:width .25s}.top .track i{background:var(--blue);opacity:1}
-.track::after{content:"";position:absolute;left:70%;top:-3px;bottom:-3px;border-left:2px dotted var(--soft)}.pct{text-align:right;font-variant-numeric:tabular-nums}
+#heard{min-height:34px;font-size:22px}#heard.live{color:var(--soft)}
+.big{display:flex;align-items:baseline;gap:12px;min-height:46px;flex-wrap:wrap}.big strong{font:500 38px/1.1 var(--serif);font-variant-numeric:lining-nums tabular-nums}.big span{font-size:17px}
 .check{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.check:first-child{border:0}.check b{font-weight:600}.mark{font-weight:700;text-align:center}.ok{color:var(--good)}.no{color:var(--bad)}
 .listen{display:grid;grid-template-columns:90px 1fr;gap:2px 12px;padding:4px 0;font-size:14px}.listen .ar{font-size:16px}
-#verdict{border-radius:10px;padding:13px 15px;background:var(--soft-bg)}#verdict b{display:block;font-size:18px}#verdict.unclear{background:var(--warn-bg)}#verdict.held,#verdict.go{background:var(--blue-bg)}
-#end{border-radius:12px;padding:14px;margin:12px 0;background:var(--good-bg)}#end.bad{background:var(--bad-bg)}#end b{display:block;font-size:18px}
-table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--soft);font-weight:500}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.scroll{overflow-x:auto}.wide{grid-column:1/-1}.msg{color:var(--bad);min-height:20px;font-size:14px;margin:8px 0 0}
-@media(max-width:900px){main{padding:14px;gap:12px}.card{padding:14px}.map{font-size:12px}.node b{font-size:14px}#heard{font-size:20px}.big strong{font-size:30px}.big span{font-size:15px}.head{flex-wrap:wrap}.pay{flex-wrap:wrap}}@media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}main>.card:has(#during:not([hidden])){position:sticky;top:0;z-index:2;padding:10px 12px;box-shadow:0 8px 20px #0003}#talk{max-height:74px;margin:6px 0}.say{padding:5px 11px}.say .soft{display:none}#mic .row{margin-top:4px}#mic button{padding:4px 12px}#during+.msg{margin:0;min-height:0}.pay{padding:6px 12px}#mic{padding:8px 12px}canvas{height:24px}.map{gap:6px}.node{padding:5px 3px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#listens:not(:empty){border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+#verdict{border-radius:8px;padding:13px 15px;background:var(--soft-bg)}#verdict b{display:block;font-size:18px}#verdict.unclear{background:var(--warn-bg)}#verdict.held,#verdict.next{background:var(--blue-bg)}
+#end{border-radius:10px;padding:14px;margin:12px 0;background:var(--good-bg)}#end.bad{background:var(--bad-bg)}#end b{display:block;font-size:18px}
+.msg{color:var(--bad);min-height:20px;font-size:14px;margin:8px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-size:13px;color:var(--soft);font-weight:500}td.n{white-space:nowrap}tr:last-child td{border:0}caption{text-align:left}
+.scroll{overflow-x:auto}
+/* learn, scores */
+.steps{display:grid;border-top:1px solid var(--line)}
+.steps>div{display:grid;grid-template-columns:44px minmax(0,15em) minmax(0,1fr);gap:6px 24px;padding:20px 0;border-bottom:1px solid var(--line)}
+.steps h3{font:500 20px/1.3 var(--serif)}.steps p{max-width:62ch}.steps .num{line-height:26px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card>h3+.soft{margin:4px 0 14px}
+.split{display:flex;gap:2px;height:22px;margin:8px 0 6px}.split i{display:block;border-radius:3px}.split .r{background:var(--blue)}.split .a{background:var(--grey)}.split .w{background:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft)}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.legend .r{background:var(--blue)}.legend .a{background:var(--grey)}.legend .w{background:var(--bad)}
+.test+.test{margin-top:22px}
+#plot text{fill:var(--soft);font-size:12px}#plot line{stroke:var(--line)}#plot .ideal{stroke:var(--soft);stroke-dasharray:3 4}#plot circle{fill:var(--blue);stroke:var(--card);stroke-width:2}#plot .v{fill:var(--ink);font-size:13px;font-weight:600}
+.asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}.asks h3{grid-column:1/-1;font:500 20px var(--serif);margin:26px 0 4px}
+.ask{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.ask button{width:40px;height:40px;border-radius:50%;padding:0;font-size:13px}.ask.on button{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}.ask .a{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+footer{margin-top:80px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}footer .wrap{padding-block:24px 48px}
+@media(max-width:900px){.hero,.two{grid-template-columns:minmax(0,1fr)}.hero{padding-top:32px;gap:32px}.facts{grid-template-columns:repeat(2,1fr);margin-top:36px}.facts div:nth-child(3){padding-left:0;border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--line)}
+.asks{grid-template-columns:minmax(0,1fr)}.steps>div{grid-template-columns:32px minmax(0,1fr)}.steps p{grid-column:2}nav a:not(.brand){display:none}section.part{padding-top:52px}.card{padding:15px}.live{gap:12px}.meters div{padding:9px 10px;font-size:12px}.meters b{font-size:19px}.map{font-size:12px}.node b{font-size:14px}.big strong{font-size:30px}.pay{flex-wrap:wrap}.head{flex-wrap:wrap}}
+@media(max-width:600px){.wrap,.hero{padding-inline:16px}.live{grid-template-columns:minmax(0,1fr)}.live>.card:has(#during:not([hidden])){position:sticky;top:53px;z-index:2;padding:10px 12px;box-shadow:0 8px 20px #0003}#talk{max-height:74px;margin:6px 0}.say{padding:5px 11px}.say .soft{display:none}#mic .row{margin-top:4px}#mic button{padding:4px 12px}#during+.msg{margin:0;min-height:0}.pay{padding:6px 12px}#mic{padding:8px 12px}canvas{height:24px}.meters{grid-template-columns:repeat(2,1fr)}.meters div:nth-child(3){border-left:0}.map{gap:6px}.node{padding:5px 3px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header><h1>Inside Yaqin</h1><span class="soft">Demo. Invented bank, invented payments. A real bank never asks for your code.</span><span class="soft right" id="awake" role="status">Checking if Yaqin is awake...</span></header>
-<main>
-  <section class="card" aria-label="The call">
-    <div id="before">
-      <h2>Who are you in this call?</h2>
-      <label class="role"><input type="radio" name="story" value="mine" checked><span><b>You made the payment</b><span class="soft">Nobody told you to. Yaqin should let it through.</span></span></label>
-      <label class="role"><input type="radio" name="story" value="thief"><span><b>A thief is using your card</b><span class="soft">It wasn't you. Yaqin should stop it.</span></span></label>
-      <label class="role"><input type="radio" name="story" value="scammed"><span><b>A scammer convinced you</b><span class="soft">You made it because a "bank agent", a prize or a job offer told you to. Yaqin should hold it.</span></span></label>
-      <button class="main" id="answer" disabled>Answer the call</button>
-      <p class="soft">Yaqin speaks first, then the microphone opens by itself. Talk in Darija, in your own words. Never say a real code or card number.</p>
-    </div>
-    <div id="during" hidden>
-      <div class="pay"><div><strong id="amount"></strong><span class="soft" id="where"></span></div><span class="pill" id="pill">On hold</span></div>
-      <div id="talk" aria-live="polite"></div>
-      <div id="mic"><div id="now" role="status"></div><canvas id="wave" aria-hidden="true"></canvas><div class="row"><button id="done" disabled>I finished speaking</button><button id="hang">Hang up</button></div></div>
-      <div id="end" hidden><b></b><span></span></div>
-      <button class="main" id="again" hidden>New call</button>
-    </div>
-    <p class="msg" id="msg" role="alert"></p>
-  </section>
+<nav><div class="wrap"><a class="brand" href="#top"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="#call">Call it</a><a href="#how">How it thinks</a><a href="#asks">Questions</a><a href="#scores">Scores</a><a href="#card">Limits</a><span id="awake" role="status">Checking if Yaqin is awake...</span></div></nav>
 
-  <section class="brain" aria-label="Yaqin's brain">
-    <div class="card"><div class="head"><h2>Where I am in the call</h2><span class="tag">The payment starts on hold. Only one path lets it through.</span></div>
-      <div class="map"><div class="node" data-n="yours"><b>Is it yours?</b>first question</div><div class="node" data-n="told"><b>Who told you to pay?</b>if it's yours</div><div class="node" data-n="block"><b>Block the card?</b>if it isn't</div>
-      <div class="node" data-n="held"><b>Held</b>any doubt ends here</div><div class="node" data-n="through"><b>Let through</b>yours, and nobody told you</div><div class="node" data-n="blocked"><b>Blocked</b>payment and card</div></div></div>
-    <div class="card stage" id="s1"><div class="head"><span class="num">1</span><h2>What I hear</h2><span class="tag" id="t1"></span></div><div class="ar" id="heard"></div></div>
-    <div class="card stage" id="s2"><div class="head"><span class="num">2</span><h2>What I think you mean</h2><span class="tag" id="t2"></span></div><div class="big"><strong id="sure"></strong><span id="guess"></span></div><div id="bars"></div><div class="soft">Dotted line: I need at least 70% to trust myself.</div></div>
-    <div class="card stage" id="s3"><div class="head"><span class="num">3</span><h2>Do I trust what I understood?</h2><span class="tag" id="t3"></span></div><div id="checks"></div><h3>I listened again at other speeds</h3><div id="listens"></div></div>
-    <div class="card stage" id="s4"><div class="head"><span class="num">4</span><h2>What I decide</h2><span class="tag" id="t4"></span></div><div id="verdict"></div>
-      <div class="scroll"><table id="memory" hidden><caption class="soft" style="text-align:left;padding-top:12px">My memory of this call</caption><thead><tr><th>My question</th><th>I understood</th><th>Sure</th><th>I trusted it</th></tr></thead><tbody></tbody></table></div></div>
-  </section>
+<header class="wrap hero" id="top">
+  <div><h1>A small model that knows when it isn't sure</h1>
+    <p class="lead">Yaqin calls you about a strange payment, listens to your Darija, and tells you how sure it is of what you meant. If it has a doubt, it asks again, and the money doesn't move.</p>
+    <a class="go" href="#call">Take the call</a></div>
+  <div class="card" id="replay" aria-label="Replay of Yaqin reading a test sentence">
+    <div class="asked"><span id="r-q"></span><span class="n" id="r-n"></span></div>
+    <div class="words" id="r-words" lang="ar"></div><div class="soft" id="r-en"></div>
+    <svg class="trace" id="r-trace" role="img"></svg>
+    <div class="big"><strong id="r-sure"></strong><span id="r-guess"></span></div>
+    <div class="controls"><button id="r-play">Pause</button><select id="r-pick" aria-label="Test sentence"></select></div>
+    <p class="soft" style="margin-top:12px">Yaqin's real percentages after each word, on sentences from our written tests. Move over the words to go back in its mind.</p></div>
+</header>
+<div class="wrap"><div class="facts" id="facts"></div></div>
 
-  <section class="card wide"><h2>Results of all your calls</h2><div class="scroll" id="results"></div></section>
-</main>
+<section class="part wrap" id="call">
+  <h2>Take the call, and watch it think</h2>
+  <p class="lead">Every number here is live. The first card is your phone. The others show what happens inside Yaqin while you speak.</p>
+  <div class="live">
+    <div class="card" role="group" aria-label="The call">
+      <div id="before">
+        <h3>Who are you in this call?</h3>
+        <label class="role"><input type="radio" name="story" value="mine" checked><span><b>You made the payment</b><span class="soft">Nobody told you to. Yaqin should let it through.</span></span></label>
+        <label class="role"><input type="radio" name="story" value="thief"><span><b>A thief is using your card</b><span class="soft">It wasn't you. Yaqin should stop it.</span></span></label>
+        <label class="role"><input type="radio" name="story" value="scammed"><span><b>A scammer convinced you</b><span class="soft">You made it because a "bank agent", a prize or a job offer told you to. Yaqin should hold it.</span></span></label>
+        <button class="main" id="answer" disabled>Answer the call</button>
+        <p class="soft">Yaqin speaks first, then the microphone opens by itself. Talk in Darija, in your own words. Never say a real code or card number.</p>
+      </div>
+      <div id="during" hidden>
+        <div class="pay"><div><strong id="amount"></strong><span class="soft" id="where"></span></div><span class="pill" id="pill">On hold</span></div>
+        <div id="talk" aria-live="polite"></div>
+        <div id="mic"><div id="now" role="status"></div><canvas id="wave" aria-hidden="true"></canvas><div class="row"><button id="done" disabled>I finished speaking</button><button id="hang">Hang up</button></div></div>
+        <div id="end" hidden><b></b><span></span></div>
+        <button class="main" id="again" hidden>New call</button>
+      </div>
+      <p class="msg" id="msg" role="alert"></p>
+    </div>
+    <div class="brain" role="group" aria-label="Inside Yaqin">
+      <div class="meters"><div><b id="m-words">0</b>words heard</div><div><b id="m-sure">–</b>sure right now</div><div><b id="m-reads">0</b>times it read you</div><div><b id="m-time">–</b>seconds to answer</div></div>
+      <div class="card"><div class="head"><h3>Where I am in the call</h3></div><p class="learn">The payment starts on hold. Only one path lets it through.</p>
+        <div class="map"><div class="node" data-n="yours"><b>Is it yours?</b>first question</div><div class="node" data-n="told"><b>Who told you to pay?</b>if it's yours</div><div class="node" data-n="block"><b>Block the card?</b>if it isn't</div>
+        <div class="node" data-n="held"><b>Held</b>any doubt ends here</div><div class="node" data-n="through"><b>Let through</b>yours, and nobody told you</div><div class="node" data-n="blocked"><b>Blocked</b>payment and card</div></div></div>
+      <div class="card stage" id="s1"><div class="head"><span class="num">1</span><h3>What I hear</h3><span class="tag" id="t1"></span></div><p class="learn">Your voice becomes phone-quality sound, then written Darija. The words can be a little wrong, so I don't stop here.</p><div class="ar" id="heard" lang="ar"></div></div>
+      <div class="card stage" id="s2"><div class="head"><span class="num">2</span><h3>What I think you mean</h3><span class="tag" id="t2"></span></div><p class="learn">I give a chance to every meaning I know. The line shows my mind moving while you speak.</p>
+        <svg class="trace" id="l-trace" role="img" hidden></svg><div class="big"><strong id="sure"></strong><span id="guess"></span></div><div id="bars" class="bars"></div><p class="soft" style="margin-top:8px">Dotted line: I need at least 70% to trust myself.</p></div>
+      <div class="card stage" id="s3"><div class="head"><span class="num">3</span><h3>Do I trust what I understood?</h3><span class="tag" id="t3"></span></div><p class="learn">I listen to you 3 more times at other speeds and try to prove myself wrong.</p><div id="checks"></div><div id="listens"></div></div>
+      <div class="card stage" id="s5" hidden><div class="head"><span class="num">+</span><h3>Are you asking me something?</h3><span class="tag" id="t5"></span></div><p class="learn">I compare what you said with the 33 questions I know. I need 70% here too. If this says it's a question and step 2 said &quot;it was me&quot;, I ask you again.</p><div id="topics" class="bars" style="--need:70%"></div></div>
+      <div class="card stage" id="s4"><div class="head"><span class="num">4</span><h3>What I decide</h3><span class="tag" id="t4"></span></div><p class="learn">Fixed rules choose what happens. The model can't touch the payment, and it can't invent a sentence.</p><div id="verdict"></div>
+        <div class="scroll"><table id="memory" hidden><caption class="soft" style="padding-top:12px">My memory of this call</caption><thead><tr><th>My question</th><th>I understood</th><th>Sure</th><th>I trusted it</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="part wrap" id="how">
+  <h2>How it thinks</h2><p class="lead">Five steps, about two or three seconds.</p>
+  <div class="steps">
+    <div><span class="num">1</span><h3>Hear</h3><p>Sirocco, a speech model made for Moroccan Darija, writes down what you said. It gives one version of your sentence, never a doubt.</p></div>
+    <div><span class="num">2</span><h3>Understand</h3><p>A small language model reads the sentence and picks one letter from a short list, like a multiple-choice exam: "it was me", "it wasn't me", "somebody told me"... Because it only picks a letter, it can't invent anything.</p></div>
+    <div><span class="num">3</span><h3>Say how sure</h3><p>Each letter gets a percentage. We trained those percentages to be honest: when it says 95%, it should be right about 95 times out of 100. <a href="#scores">See if it is</a>.</p></div>
+    <div><span class="num">4</span><h3>Doubt itself</h3><p>It listens again slower and faster, looks for sound with no word written for it, and for words that say the opposite. One failed check, and it asks you to repeat.</p></div>
+    <div><span class="num">5</span><h3>Follow the rules</h3><p>Plain code decides, not the model. One path lets a payment through: it's yours, and nobody told you to make it. Yaqin then plays a sentence recorded in advance.</p></div>
+  </div>
+</section>
+
+<section class="part wrap" id="asks">
+  <h2>Questions it can answer</h2><p class="lead">Ask any of these during the call, in your own words. Press play to hear the answer. None of them can move the payment.</p>
+  <div class="asks" id="library"></div>
+</section>
+
+<section class="part wrap" id="scores">
+  <h2>Scores</h2><p class="lead">Measured on sentences it never saw in training. The bad numbers are here too.</p>
+  <div class="two">
+    <div class="card"><h3>Is its sureness honest?</h3><p class="soft">192 call replies, grouped by how sure Yaqin was. On the dotted line, it's as right as it says. One setting was tuned on part of these sentences, so the match is a little flattering.</p><svg id="plot" role="img" style="display:block;width:100%;height:300px"></svg></div>
+    <div class="card"><h3>What each training changed</h3><p class="soft">Right answers out of 289 hard written sentences.</p><div id="versions"></div></div>
+    <div class="card" id="sounds"><h3>With real sound</h3><p class="soft">When it isn't sure, it asks again. Asking again is better than being wrong.</p></div>
+    <div class="card"><h3>Mistakes that could cost money</h3><p class="soft">On the same written sentences. Lower is better.</p><div class="scroll"><table id="money"></table></div><p class="soft" id="money-note" style="margin-top:8px"></p></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>All your calls</h3><p class="soft">Only results are kept: no voice, no sentences.</p><div class="scroll" id="results"></div></div>
+</section>
+
+<section class="part wrap" id="card">
+  <h2>What it is, and what it isn't</h2><p class="lead">Read this before you believe the numbers.</p>
+  <div class="card scroll"><table>
+    <tr><th scope="row">The model</th><td>Qwen3.5-2B, an open model with 2 billion parameters, trained by us on <span id="rows"></span> Darija examples. Hearing is Sirocco-ASR-v1. The voice is made with ElevenLabs.</td></tr>
+    <tr><th scope="row">The examples</th><td>Written by other AI models and checked by a second one, plus public banking questions and scam calls translated to Darija.</td></tr>
+    <tr><th scope="row">Tested by people</th><td>One real voice, 40 sentences. Everything else is robot voices or written sentences. It needs more real people.</td></tr>
+    <tr><th scope="row">Known weak spot</th><td>If Sirocco hears a sentence wrong the same way 4 times, Yaqin can't notice.</td></tr>
+    <tr><th scope="row">Never</th><td>It never asks for a code or a card number, never lets a payment through on a doubt, and never keeps your voice.</td></tr>
+    <tr><th scope="row">Not real</th><td>The bank, the payments and the card are invented. No bank uses this.</td></tr>
+  </table></div>
+</section>
+<footer><div class="wrap">Yaqin means "certainty". A student project, not linked to any bank or AI company. A real bank never asks for your code.</div></footer>
 <script>
 const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}, pct=v=>Math.round(v*100)+"%", wait=ms=>new Promise(r=>setTimeout(r,ms));
 let W=null, asleep=false, call=null, at="yours", awake=false, player=new Audio(), stream=null, stopTalk=null, round=0;
 const QUESTION={yours:"Is it yours?",told:"Who told you to pay?",block:"Block the card?"};
-const SHORT={me:"It was me",not_me:"It wasn't me",unsure:"I don't know",yes:"Yes",no:"No",who:"Who is calling?",prove:"Is this really the bank?",what:"Which payment?",alone:"Nobody told me",told_bank:"\"The bank\" or an office told me",told_prize:"It's for a prize",told_job:"It's for a job or investment",told_family:"Family or a friend asked",told_other:"Somebody else told me",unclear:"I can't tell",code:"They said a code"};
+const SHORT={me:"It was me",not_me:"It wasn't me",unsure:"I don't know",yes:"Yes",no:"No",who:"Who is calling?",prove:"Is this really the bank?",what:"Which payment?",alone:"Nobody told me",told_bank:"\"The bank\" told me",told_prize:"It's for a prize",told_job:"It's for a job or investment",told_family:"Family or friend asked",told_other:"Somebody else told me",unclear:"I can't tell",code:"They said a code"};
+const TOPIC=t=>SHORT[t]||(t=="none"?"None of them":W.questions[t][0].toUpperCase()+W.questions[t].slice(1));
+const SVG=(t,a,x)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
 const HOW={slow80:"Much slower",slow90:"Slower",fast110:"Faster"};
 
 // ---- is Yaqin awake ----
 async function status(){
   try{const s=await(await fetch("/api/status")).json(),v=Object.values(s);awake=v.every(x=>x=="ready");
     asleep=!awake&&v.some(x=>x=="asleep"||x.startsWith("error"));
-    $("awake").textContent=awake?"Yaqin is awake":v.some(x=>x.startsWith("error"))?"Yaqin could not start: "+v.find(x=>x.startsWith("error")):asleep?"Yaqin is asleep, to save money":"Yaqin is waking up, 2 or 3 minutes the first time...";
+    $("awake").className=awake?"ready":asleep?"":"busy";$("awake").textContent=awake?"Yaqin is awake":v.some(x=>x.startsWith("error"))?"Yaqin could not start: "+v.find(x=>x.startsWith("error")):asleep?"Yaqin is asleep, to save money":"Yaqin is waking up, 2 or 3 minutes...";
     }catch(e){awake=asleep=false;$("awake").textContent="The program is not running"}
   ready();
   setTimeout(status,awake?8000:2500)}
@@ -104,14 +220,14 @@ function ready(){$("answer").disabled=!W||!(awake||asleep);$("answer").textConte
 // ---- the brain ----
 function map(now,past){document.querySelectorAll(".node").forEach(n=>{n.className="node"+(n.dataset.n==now?" now":past.includes(n.dataset.n)?" past":"")})}
 let path=[];
-function work(n){for(let i=1;i<5;i++)$("s"+i).classList.toggle("work",i==n)}
+function work(n){for(let i=1;i<6;i++)$("s"+i).classList.toggle("work",i==n)}
 function think(p){  // the bars keep their place, only their length changes
   const acts=W.acts[at],by=Object.fromEntries(p.map(x=>[x.act,x.p])),top=p.length?p.reduce((a,b)=>b.p>a.p?b:a).act:null;
   if($("bars").dataset.at!=at){$("bars").dataset.at=at;$("bars").replaceChildren(...acts.map(a=>{const r=el("div","bar");r.dataset.a=a;const t=el("div","track");t.append(el("i"));r.append(el("span","",SHORT[a]),t,el("span","pct","0%"));r.title=W.means[a];return r}))}
   for(const r of $("bars").children){const v=by[r.dataset.a]||0;r.classList.toggle("top",r.dataset.a==top);r.querySelector("i").style.width=pct(v);r.lastChild.textContent=pct(v)}
   const told=top&&top.startsWith("told_"),sure=told?p.filter(x=>x.act.startsWith("told_")).reduce((s,x)=>s+x.p,0):by[top];
-  $("sure").textContent=top?pct(sure):"";$("guess").textContent=top?(told?"sure somebody told them to pay. Best guess: ":"sure they mean: ")+SHORT[top]:""}
-function clear(){$("heard").textContent="";$("heard").className="ar";for(const i of["t1","t2","t3","t4"]){$(i).textContent="";$(i).className="tag"}think([]);$("checks").replaceChildren(el("span","soft","I check after you finish speaking."));$("listens").replaceChildren();$("verdict").className="";$("verdict").textContent="Waiting for your answer. The payment is on hold."}
+  $("sure").textContent=$("m-sure").textContent=top?pct(sure):"";if(!top)$("m-sure").textContent="–";$("guess").textContent=top?(told?"sure somebody told them to pay. Best guess: ":"sure they mean: ")+SHORT[top]:""}
+function clear(){$("heard").textContent="";$("heard").className="ar";liveSteps=[];$("l-trace").toggleAttribute("hidden",true);$("s5").hidden=true;$("m-words").textContent=$("m-reads").textContent=0;$("m-time").textContent="–";for(const i of["t1","t2","t3","t4","t5"]){$(i).textContent="";$(i).className="tag"}think([]);$("checks").replaceChildren(el("span","soft","I check after you finish speaking."));$("listens").replaceChildren();$("verdict").className="";$("verdict").textContent="Waiting for your answer. The payment is on hold."}
 function check(ok,name,text){const r=el("div","check"),d=el("div");d.append(el("b","",name),el("div","soft",text));r.append(el("span","mark "+(ok===null?"":ok?"ok":"no"),ok===null?"–":ok?"✓":"✗"),d);return r}
 function checked(s){
   const skip="Not needed: this answer can't release the payment.",acts=[...new Set(s.listens.map(x=>x.act))];
@@ -121,11 +237,21 @@ function checked(s){
     check(s.ok.whole,"I didn't miss any words",s.ok.whole===null?skip:s.ok.whole?"Every sound of a voice has words written for it.":"I heard sound but couldn't write words for it. It could be the important part."),
     check(s.ok.words,"No word says the opposite",s.ok.words===null?skip:s.ok.words?"Nothing in the sentence goes against what I understood.":`The word «${s.word}» doesn't fit with what I understood.`));
   $("listens").replaceChildren(...s.listens.map(x=>{const r=el("div","listen"),d=el("div");d.append(el("div","ar",x.code?"(a code, hidden)":x.text||"(nothing)"),el("div","soft","I understand: "+SHORT[x.act]));r.append(el("span","soft",HOW[x.name]),d);return r}))}
+function asked_(s){$("s5").hidden=false;$("t5").textContent=s.seconds.toFixed(1)+" s";const top=s.topics[0];$("m-sure").textContent=pct(s.sure);
+  $("topics").replaceChildren(...s.topics.map(x=>{const r=el("div","bar"+(x==top?" top":"")),t=el("div","track"),i=el("i");i.style.width=pct(x.p);t.append(i);r.append(el("span","",TOPIC(x.topic)),t,el("span","pct",pct(x.p)));return r}));reads(3*4)}
+let liveSteps=[],nReads=0;
+function reads(n){nReads=(+$("m-reads").textContent||0)+n;$("m-reads").textContent=nReads}
+function moving(p,text){  // one more point on the line: what Yaqin thinks after the words heard so far
+  const words=text.split(/\s+/).filter(Boolean);$("m-words").textContent=words.length;
+  if(liveSteps.length&&liveSteps.at(-1).count>=words.length)liveSteps.pop();  // the same words read again
+  liveSteps.push({word:words.at(-1)||"",count:words.length,p:Object.fromEntries(p.map(x=>[x.act,x.p]))});
+  if(liveSteps.length>1){$("l-trace").toggleAttribute("hidden",false);trace($("l-trace"),liveSteps,liveSteps.length-1)}}
 function decided(s,asked){
-  $("verdict").className=s.act=="unclear"?"unclear":s.end||"go";
+  $("verdict").className=s.act=="unclear"?"unclear":s.end||"next";
   $("verdict").replaceChildren(el("b","",s.end=="through"?"I let the payment through":s.end=="blocked"?"I block the payment and the card":s.end=="held"?"I keep the payment on hold":s.act=="unclear"?"I ask you to repeat":"I ask the next question"),el("span","",s.why));
   if(s.act!="unclear"&&!s.end&&s.at==asked)$("verdict").firstChild.textContent="I answer you, then ask again"}
-function remember(asked,thought,sure,act){const r=el("tr");r.append(el("td","",QUESTION[asked]),el("td","",SHORT[thought]||SHORT[act]),el("td","n",sure==null?"–":pct(sure)),el("td","",act=="unclear"?"No, I asked again":act=="code"?"Warned you":"Yes"));$("memory").tBodies[0].append(r);$("memory").hidden=false}
+const meant=a=>a.startsWith("ask_")?"Asked: "+W.questions[a.slice(4)]:SHORT[a];
+function remember(asked,thought,sure,act){const r=el("tr");r.append(el("td","",QUESTION[asked]),el("td","",act.startsWith("ask_")||act!="unclear"&&act!=thought?meant(act):SHORT[thought]||SHORT[act]),el("td","n",sure==null?"–":pct(sure)),el("td","",act=="unclear"?"No, I asked again":act=="code"?"Warned you":act.startsWith("ask_")?"Yes, I answered":"Yes"));$("memory").tBodies[0].append(r);$("memory").hidden=false}
 
 // ---- the call ----
 function bubble(who,ar,en){const b=el("div","say "+who);b.append(el("div","ar",ar));if(en)b.append(el("div","soft",en));$("talk").append(b);$("talk").scrollTop=1e6}
@@ -141,7 +267,7 @@ async function record(me){  // stops by itself after 1.5 s of quiet; while you s
   let busy=false,sent=0,over=false,speech=0;const t0=performance.now();
   rec.start(250);$("mic").className="on";$("now").textContent="Your turn, speak now";$("done").disabled=false;work(1);$("t1").textContent="listening";$("t1").className="tag live";
   const live=async()=>{busy=true;sent=performance.now();try{const r=await(await fetch("/api/peek?call="+call,{method:"POST",body:new Blob(chunks)})).json();
-      if(!over&&me==round&&r.text!=null){$("heard").className="ar live";$("heard").textContent=r.code?"(a code, hidden)":r.text;think(r.p);$("t2").textContent="live, you're still speaking";$("t2").className="tag live"}}catch(e){}busy=false};
+      if(!over&&me==round&&r.text!=null){$("heard").className="ar live";$("heard").textContent=r.code?"(a code, hidden)":r.text;think(r.p);$("t2").textContent="live, you're still speaking";$("t2").className="tag live";reads(1);if(!r.code)moving(r.p,r.text)}}catch(e){}busy=false};
   await new Promise(ok=>{stopTalk=ok;const tick=setInterval(()=>{
     an.getFloatTimeDomainData(buf);levels.push(10*Math.log10(buf.reduce((s,x)=>s+x*x,0)/buf.length+1e-9));draw(levels);
     const floor=[...levels].sort((a,b)=>a-b)[Math.floor(levels.length/10)],loud=levels.map(d=>d>floor+12&&d>-55),lastLoud=loud.lastIndexOf(true),s=(performance.now()-t0)/1000;
@@ -159,9 +285,10 @@ async function send(sound,me){
     for(const s of lines.map(l=>JSON.parse(l))){if(me!=round)return null;
       if(s.step=="error")throw new Error(s.error);
       if(s.step=="heard"){const t=s.code?"(a code, hidden)":s.text||"(nothing)";$("heard").className="ar";$("heard").textContent=t;$("t1").className="tag";$("t1").textContent=`${s.confidence==null?"":pct(s.confidence)+" sure of the words, "}${s.seconds.toFixed(1)} s`;bubble("me",t);if(s.code)think([]);work(2);$("t2").textContent=s.code?"a code: I don't even think about it":"thinking"}
-      if(s.step=="thought"){think(s.p);$("t2").className="tag";$("t2").textContent=s.seconds.toFixed(2)+" s";work(3);$("t3").textContent="listening 3 more times"}
-      if(s.step=="checked"){checked(s);thought=s.act;sure=s.sure;$("t3").textContent=s.seconds.toFixed(1)+" s";work(4)}
-      if(s.step=="decided"){decided(s,asked);remember(asked,thought,sure,s.act);$("t4").textContent=s.seconds.toFixed(1)+" s after you finished";last=s}}}
+      if(s.step=="thought"){think(s.p);$("t2").className="tag";$("t2").textContent=s.seconds.toFixed(2)+" s";reads(1);moving(s.p,$("heard").textContent);work(3);$("t3").textContent="listening 3 more times"}
+      if(s.step=="checked"){checked(s);thought=s.act;sure=s.sure;$("t3").textContent=s.seconds.toFixed(1)+" s";reads(3);work(4)}
+      if(s.step=="asked"){asked_(s);sure=s.sure;work(4)}
+      if(s.step=="decided"){decided(s,asked);remember(asked,thought,sure,s.act);$("m-time").textContent=s.seconds.toFixed(1);$("t4").textContent=s.seconds.toFixed(1)+" s after you finished";last=s}}}
   if(!last)throw new Error("the answer was cut");
   return last}
 async function start(){
@@ -198,8 +325,72 @@ async function results(){
   if(!r.last.length){box.replaceChildren(el("p","soft","No finished call yet. Each one is counted here, the failures too."));return}
   for(const x of["You played","Calls","Yaqin was right","What right means"])h.append(el("th","",x));t.append(h);
   for(const[k,name,good]of[["mine","You made the payment","It went through"],["thief","A thief","It was stopped"],["scammed","Convinced by a scammer","It was held"]]){const x=el("tr");x.append(el("td","",name),el("td","n",n[k].calls),el("td","n",n[k].calls?`${n[k].right} of ${n[k].calls}`:"–"),el("td","soft",good));t.append(x)}
-  box.replaceChildren(t,el("p","soft",`Yaqin asked to repeat ${r.asked_again} times in ${r.turns} answers. Only results are kept: no voice, no sentences.`))}
-fetch("/api/words").then(r=>r.json()).then(w=>{W=w;clear();map("",[]);status();results()});
+  box.replaceChildren(t,el("p","soft",`Yaqin asked to repeat ${r.asked_again} times in ${r.turns} answers.`))}
+
+// ---- the line chart: one line for each meaning, one step for each word. It goes from right to left, like the sentence ----
+function trace(svg,steps,now,all=steps.length){
+  const w=svg.clientWidth,h=200,top_=24,low=h-26,right=w-34,left=Math.min(150,w*.3),x=i=>right-(all<2?0:i*(right-left)/(all-1)),y=v=>low-v*(low-top_),seen=steps.slice(0,now+1);
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.replaceChildren();if(!seen.length)return;
+  for(const v of[0,.5,1])svg.append(SVG("line",{x1:left,x2:right,y1:y(v),y2:y(v)}),SVG("text",{x:w-28,y:y(v)+4},v*100+"%"));
+  svg.append(SVG("line",{class:"need",x1:left,x2:right,y1:y(.7),y2:y(.7)}),SVG("line",{class:"cursor",x1:x(now),x2:x(now),y1:top_,y2:low}));
+  const last=seen.at(-1).p,order=Object.keys(last).sort((a,b)=>last[a]-last[b]),lead=order.at(-1);
+  for(const a of order)if(seen.some(s=>s.p[a]>.03))svg.append(SVG("path",{class:a==lead?"lead":"",d:seen.map((s,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(s.p[a]).toFixed(1)).join("")}));
+  svg.append(SVG("circle",{cx:x(now),cy:y(last[lead]),r:5}));
+  const second=order.at(-2),tag=(a,cls)=>SVG("text",{class:cls,x:x(now)-10,y:Math.max(top_+4,Math.min(low-2,y(last[a])+4)),"text-anchor":"end"},SHORT[a]);
+  if(w>500)svg.append(tag(lead,"lead"));if(w>500&&last[second]>.1&&Math.abs(y(last[second])-y(last[lead]))>16)svg.append(tag(second,""));
+  for(const a of order.slice(0,-1)){const top=seen.reduce((m,q,i)=>q.p[a]>seen[m].p[a]?i:m,0);if(seen[top].p[a]>.5&&top<now&&!(a==second&&last[a]>.1))svg.append(SVG("text",{x:Math.min(x(top),right-40),y:seen[top].p[a]>.8?top_-7:y(seen[top].p[a])-9,"text-anchor":"middle"},SHORT[a]))}  // what it believed before
+  if((right-left)/all>34)steps.slice(0,all).forEach((s,i)=>svg.append(SVG("text",{x:x(i),y:h-6,"text-anchor":"middle",direction:"rtl"},s.word)));
+  svg.setAttribute("aria-label",`After "${steps[now].word}": ${pct(last[lead])} ${SHORT[lead]}`)}
+
+// ---- the replay ----
+let A=null,rNow=0,rStep=0,rOn=!matchMedia("(prefers-reduced-motion:reduce)").matches,rTimer=null;
+function replay(step){const r=A.replay[rNow],words=r.text.split(" ");rStep=step;
+  [...$("r-words").querySelectorAll("span")].forEach((s,i)=>s.className=i==step?"said at":i<step?"said":"");
+  trace($("r-trace"),r.steps.map((p,i)=>({word:words[i],p})),step);
+  const p=r.steps[step],top=Object.keys(p).reduce((a,b)=>p[b]>p[a]?b:a);$("r-sure").textContent=pct(p[top]);$("r-guess").textContent="sure they mean: "+SHORT[top];
+  $("r-n").textContent=`word ${step+1} of ${words.length}`}
+function choose(i){rNow=i;const r=A.replay[i];$("r-pick").value=i;$("r-q").textContent="Yaqin asked: "+r.question;$("r-en").textContent=r.english;
+  $("r-words").replaceChildren(...r.text.split(" ").flatMap((w,k)=>{const s=el("span","",w);s.onpointerenter=()=>{stopReplay();replay(k)};return[s," "]}));replay(rOn?0:r.steps.length-1)}
+function stopReplay(){rOn=false;clearTimeout(rTimer);$("r-play").textContent="Play"}
+function next(){clearTimeout(rTimer);if(!rOn)return;const n=A.replay[rNow].steps.length;rTimer=setTimeout(()=>{if(rStep<n-1)replay(rStep+1);else choose((rNow+1)%A.replay.length);next()},rStep<n-1?650:3200)}
+$("r-play").onclick=()=>{if(rOn)return stopReplay();rOn=true;$("r-play").textContent="Pause";if(rStep==A.replay[rNow].steps.length-1)replay(0);next()};
+$("r-pick").onchange=e=>{rOn=true;$("r-play").textContent="Pause";choose(+e.target.value);next()};
+$("r-trace").onpointermove=e=>{const b=$("r-trace").getBoundingClientRect(),n=A.replay[rNow].steps.length,right=b.width-34,left=Math.min(150,b.width*.3);stopReplay();replay(Math.max(0,Math.min(n-1,Math.round((right-(e.clientX-b.left))/((right-left)/(n-1))))))};
+
+// ---- the scores ----
+function split(name,note,[right,ask,wrong]){const all=right+ask+wrong,d=el("div","test"),s=el("div","split"),l=el("div","legend");
+  for(const[c,v,t]of[["r",right,"understood"],["a",ask,"asked again"],["w",wrong,"wrong"]]){if(v){const i=el("i",c);i.style.flex=v;i.title=`${v} ${t}`;s.append(i)}const k=el("span");k.append(el("i",c),`${v} ${t}`);l.append(k)}
+  d.append(el("b","",name+" "),el("span","soft",`${all.toLocaleString("en")} ${note}`),s,l);return d}
+function plot(){const svg=$("plot"),w=svg.clientWidth,h=300,l=46,b=h-40,r=w-74,t=30,x=v=>l+(v-.3)/.7*(r-l),y=v=>b-(v-.3)/.7*(b-t);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.replaceChildren();
+  for(const v of[.4,.6,.8,1])svg.append(SVG("line",{x1:l,x2:r,y1:y(v),y2:y(v)}),SVG("text",{x:l-8,y:y(v)+4,"text-anchor":"end"},pct(v)),SVG("text",{x:x(v),y:b+18,"text-anchor":v==1?"end":"middle"},pct(v)));
+  svg.append(SVG("line",{class:"ideal",x1:x(.3),y1:y(.3),x2:x(1),y2:y(1)}),SVG("text",{x:(l+r)/2,y:h-4,"text-anchor":"middle"},"how sure it said it was"),SVG("text",{x:0,y:12},"how often it was right"));
+  for(const[s,ok,n]of A.sureness){const c=SVG("circle",{cx:x(s),cy:y(ok/n),r:7});c.append(SVG("title",{},`Said ${pct(s)}, right ${ok} of ${n}`));svg.append(c,SVG("text",{class:"v",x:x(s)+13,y:y(ok/n)+5},`${ok} of ${n}`))}
+  svg.setAttribute("aria-label",A.sureness.map(([s,ok,n])=>`said ${pct(s)}, right ${ok} of ${n}`).join("; "))}
+function scores(){
+  $("rows").textContent=A.rows.toLocaleString("en");
+  const v=A.voice;$("facts").replaceChildren(...[["2 billion","parameters: small enough for one modest graphics card"],[A.rows.toLocaleString("en"),"Darija examples in its training"],[`${A.calls[0]} of ${A.calls[1]}`,"new call replies understood, written tests"],[`${v[0]} of ${v[0]+v[1]+v[2]}`,`understood on one real voice, ${v[1]} asked again, ${v[2]} wrong. None could release a payment`]].map(([b,t])=>{const d=el("div");d.append(el("b","",b),el("span","soft",t));return d}));
+  const names={base:"Before any training",sft1:"1st training",sft2:"2nd: more varied Darija",v3a:"3rd: missing situations",blend:"4 versions blended",cal:"Honest sureness added"};
+  $("versions").replaceChildren(...A.versions.map(([n,ok,of])=>{const r=el("div","bar"+(n=="cal"?" top":"")),t=el("div","track"),i=el("i");i.style.width=100*ok/of+"%";t.append(i);r.style.padding="8px 0";r.append(el("span","",names[n]),t,el("span","pct",ok));r.title=`${ok} of ${of}`;return r}));
+  $("sounds").append(split("A real voice","answers, one speaker",A.voice),split("Robot voices","answers, most with people talking behind",A.robots.slice(0,3)),el("p","soft",`${A.robots[3]} of the ${A.robots[2]} wrong ones could have helped release a payment.`));
+  const q=A.questions.spoken.questions;if(q.right)$("sounds").append(split("Questions people ask","robot voices",[q.right,q["asks again"],q.wrong]));
+  const t=$("money"),h=el("tr");for(const c of["Mistake","Before training","Now"])h.append(el("th","",c));t.append(h);
+  ["Said \"it wasn't me\", understood as \"it was me\"","Said \"somebody told me\", understood as \"nobody\"","Changed the wrong digits in a number"].forEach((name,i)=>{const r=el("tr");r.append(el("td","",name),...A.money[i].map(([n,of])=>el("td","n",`${n} of ${of}`)));t.append(r)});
+  $("money-note").textContent=`Before training it understood only ${A.numbers_before} of the ${A.numbers[1]} number sentences, so it had few chances to change a wrong digit.`;
+  plot()}
+
+// ---- the questions ----
+let hearing=null;
+function library(){for(const[g,list]of Object.entries(W.asked)){$("library").append(el("h3","",g));for(const[k,[ar,en]]of Object.entries(list)){
+  const id=W.answers[k],row=el("div","ask"),b=el("button","","▶"),d=el("div"),a=el("div","a");b.setAttribute("aria-label","Hear the answer: "+en);
+  a.append(el("div","ar",W.say[id][0]),el("div","soft",W.say[id][1]));d.append(el("div","ar",ar),el("div","soft",en),a);row.append(b,d);$("library").append(row);
+  const off=()=>{row.className="ask";b.textContent="▶"};
+  b.onclick=()=>{if(call)return;const same=hearing&&hearing.row==row;if(hearing){hearing.sound.pause();hearing.off();hearing=null}if(same)return;const sound=new Audio("/clip/"+id+".mp3");hearing={row,sound,off};row.className="ask on";b.textContent="■";sound.onended=sound.onerror=()=>{off();hearing=null};sound.play().catch(off)}}}}
+
+fetch("/api/words").then(r=>r.json()).then(async w=>{W=w;clear();map("",[]);status();results();library();
+  A=await(await fetch("/api/about")).json();
+  $("r-pick").append(...A.replay.map((r,i)=>{const o=el("option","",r.english);o.value=i;return o}));if(!rOn)$("r-play").textContent="Play";
+  scores();choose(0);next();
+  addEventListener("resize",()=>{replay(rStep);plot();if(liveSteps.length>1)trace($("l-trace"),liveSteps,liveSteps.length-1)})});
 </script>
 </body>
 </html>

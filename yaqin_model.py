@@ -38,6 +38,42 @@ def call_prompt(text: str, at: str, payment: str) -> list[dict]:
     return [{"role": "system", "content": CALL}, {"role": "user", "content": f"Payment: {payment}\nQuestion: {question}\nCustomer: {text}\n\n{choices}"}]
 
 
+# ---- a question during the call: which one? 3 lists of 11 topics, each with the way out "none of these" ----
+
+QUESTIONS = {  # topic -> what the model reads. The answers are in yaqin_voice.py, the list with sources in Pipeline/Yaqin Answers.md
+    "who": "who is calling, or if it is a robot", "prove": "they doubt it is really the bank, or say it is a scam", "what": "which payment, how much, or to repeat",
+    "card": "which card it is, or the card's number", "in_hand": "how someone can pay while the card is still with them", "stolen_how": "how someone got their card details",
+    "lost": "their card is lost or stolen", "new_card": "getting a new card, when or for how much",
+    "reuse": "what blocking the card does, and if it can work again", "wants_code": "if Yaqin wants their code or card number", "code": "they just received a code",
+    "gave_code": "they already gave their code or card details to someone", "link": "a message with a link",
+    "source": "where the bank got their phone number", "name": "if the caller knows their name", "human": "they want to talk to a real person",
+    "busy": "they are busy now, call later", "record": "if the call is recorded",
+    "details": "the name of the shop, or the time of the payment", "why_held": "why the payment was stopped", "money_left": "if the money has left the account",
+    "others": "if there are other strange payments", "who_did": "who made this payment",
+    "hurry": "they are in a hurry, let the payment through now", "what_to_say": "what they must answer to let the payment through", "refund": "getting stolen money back",
+    "police": "going to the police", "told_to": "someone from the bank or an office told them to pay",
+    "balance": "how much money they have in the account", "safe": "moving their money to another account to protect it", "french": "speaking another language",
+    "hello": "greetings, how are you", "other": "a loan, opening hours or another subject",
+}
+ASKING = "A bank customer in Morocco writes or says something in Darija. Say what it is about. Answer with one letter only. If you are not sure, answer O."
+
+
+def question_prompt(text: str, topics: list[str]) -> list[dict]:
+    choices = "\n".join(f"{'ABCDEFGHIJKLMN'[i]}: {QUESTIONS[t]}" for i, t in enumerate(topics))
+    return [{"role": "system", "content": ASKING}, {"role": "user", "content": f"Customer: {text}\n\n{choices}\nO: none of these, or it can't be understood"}]
+
+
+def question_prompts(text: str) -> list[list[dict]]:
+    t = list(QUESTIONS)
+    return [question_prompt(text, t[i:i + 11]) for i in range(0, 33, 11)]
+
+
+def question_chances(lists: list[dict]) -> dict[str, float]:
+    """The model's % for each letter, for each list -> one % for each topic, and "none". Each list says how much likelier than "none" its topics are."""
+    odds = {t: lists[i // 11]["ABCDEFGHIJK"[i % 11]] / max(lists[i // 11]["O"], 1e-4) for i, t in enumerate(QUESTIONS)} | {"none": 1.0}
+    return {t: v / sum(odds.values()) for t, v in odds.items()}
+
+
 # ---- the number challenge: one small JSON object ----
 
 REPLIES = {"who": "who are you", "robot": "are you a robot", "why": "why do you want the number", "bank": "are you a bank", "real": "is it a real number",
@@ -86,6 +122,10 @@ def check_move(move, text: str, number: str) -> dict:
 
 
 if __name__ == "__main__":
+    flat = dict.fromkeys("ABCDEFGHIJK", 0.01) | {"O": 0.89}
+    got = question_chances([flat, flat | {"C": 0.9, "O": 0.01}, flat])
+    assert len(QUESTIONS) == 33 and max(got, key=got.get) == list(QUESTIONS)[13] and abs(sum(got.values()) - 1) < 1e-9 and max((g := question_chances([flat] * 3)), key=g.get) == "none"
+    assert all("\nK: " in p[1]["content"] and "\nO: " in p[1]["content"] for p in question_prompts("x"))
     BAD = "4107769083016667"
     M, T = {"act": "correct", "place": 3, "new": "79"}, "سمح ليا ديك 76 راه 79"
     assert check_move(M, T, BAD) == M == check_move(json.dumps(M), T, BAD)

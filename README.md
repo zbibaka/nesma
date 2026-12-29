@@ -243,6 +243,8 @@ least 70% sure, and for an answer that could release money there must be no soun
 | Real voice, with it | 28 | 12 | **0** | 0 |
 | Robot voices, 289 sentences at 4 noise levels, without | 933 | 93 | 130 | 25 |
 | Robot voices, with it | 831 | 279 | **46** | **4** |
+| Real voice, with the question step too (below) | 27 | 12 | 1 | 0 |
+| Robot voices, with the question step too | 808 | 272 | 76 | 4 |
 
 Here, mixing up *who* told the customer to pay counts as understood: the payment is held either way (that is why 33 of 40 becomes 35). The limits were set on the robot voices and on real DODa clips,
 so only the real-voice rows are a test. It can't catch a sentence that Sirocco hears wrong the same way every time.
@@ -251,6 +253,23 @@ so only the real-voice rows are a test. It can't catch a sentence that Sirocco h
 thinks you mean with a % for each meaning (already while you speak), the 4 checks, and the rule that decides. The payment is on hold from the start. One path lets it through: "it was me", then "nobody
 told me to". The model only understands: it can't write a sentence or touch the payment, and Yaqin only plays clips made and checked beforehand (AI voice, ElevenLabs, `yaqin_voice.py`; not in this repo).
 It thinks for about 2.5 seconds. Only the result of a call is kept, never the voice or the sentences.
+
+**Questions during the call.** The customer can ask 33 kinds of questions ("which card?", "is my money gone?", "I got a code, shall I read it to you?"). A second, separate LoRA picks the topic from 3 short lists,
+Yaqin plays the answer made for it, then asks its own question again. It is used when the first reading isn't a clear answer, and also
+before any answer that could release money, where it can only object. So no question can release a payment. Yaqin gives the last digits of the card, and says
+that a scammer can know them too.
+
+| 90 questions, 30 topics, written by an AI and never used in training or to choose | Right answer | Asks again | Wrong |
+|---|---|---|---|
+| Read as text, before this training | 54 | 21 | 15 |
+| Read as text, now | **72** | 9 | 9 |
+| Said by robot voices, heard by Sirocco through phone sound, before | 49 | 28 | 13 |
+| Said by robot voices, now | **64** | 15 | 11 |
+
+A wrong one gets the wrong answer, most often one close to it. Four of the 90 written ones were read as an answer instead (3 "it wasn't me", 1 "it's for a job"): that is a mistake of the first model,
+not of this one, and it can't release a payment.
+There is no real voice in this test yet. The step also has a price on ordinary answers: more of them get an answer to a question nobody asked ("with the question step too" in the table before). The objection was added after seeing the scores: it makes Yaqin repeat itself to 2 or 3 more honest answers out of 66, and it stops sentences such as
+"the branch manager asked me to do it" from counting as "it was me".
 
 - **The 289 test sentences in the table were written by AI.** 118 of them chose the version, and mistakes on the others showed which
   situations to add to the training data and led to one extra rule, so these scores are a little flattering.
@@ -262,6 +281,7 @@ It thinks for about 2.5 seconds. Only the result of a call is kept, never the vo
 python yaqin_model.py      # what the model reads and may answer; self-check, no dependencies
 python yaqin_call.py check # self-check of the call's rules; without "check" it opens the call (needs the model, not published)
 python yaqin_train.py      # self-check, needs the modal package; the steps are listed at the top of the file
+python yaqin_questions_train.py # self-check of the question training; yaqin_questions_test.py measures it, yaqin_replay.py makes the word-by-word chart of the page
 ```
 `get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two
 translators blind, `yaqin_page.py` makes the results page,

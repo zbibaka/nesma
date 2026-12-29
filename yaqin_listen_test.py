@@ -6,6 +6,7 @@
     python -X utf8 build/yaqin_listen_test.py voice                           # the owner's 40 answers, 3 more listens (only to report, never to choose)
     python -X utf8 build/yaqin_listen_test.py understand robots               # the model "cal" answers every text, on Hugging Face (or: understand voice)
     python -X utf8 build/yaqin_listen_test.py score robots                    # with and without the checks (or: score voice)
+    python -X utf8 build/yaqin_listen_test.py topics robots                   # before score: the question step on the same sentences (or: topics voice)
 
 Everything goes to out/yaqin/listen/ (not in the repo).
 """
@@ -188,33 +189,49 @@ def understand(name: str):
     write(f"{name}_answers", [{"id": i, "text": t, **a} for (i, t), a in zip(texts, y.read(OUT / "voice_voice.jsonl"), strict=True)])
 
 
+def topics(name: str):
+    """The question step of the call (yaqin_questions_train.py) on the same sentences: which question is it?"""
+    from yaqin_model import question_prompts
+    from yaqin_train import app as brain, ask
+    calls = {(a["id"], a["text"]) for a in rows_of(f"{name}_answers") if a["kind"] == "call"}
+    texts = sorted({t for _, t in calls})
+    with brain.run():
+        got = ask.remote("ask", [{"kind": "call", "messages": [*p, {"role": "assistant", "content": "O"}]} for t in texts for p in question_prompts(t.strip() or "...")])
+    write(f"{name}_topics", [{"text": t, "lists": [a["p"] for a in got[3 * i:3 * i + 3]]} for i, t in enumerate(texts)])
+
+
 def score(name: str):
     import yaqin_train as y
-    from yaqin_listen import NAME, RELEASE, call_act, number_move, same
+    from yaqin_listen import NAME, RELEASE, call_act, final_act, number_move, question, same
     from yaqin_model import check_move
     got = {(a["id"], a["text"]): a for a in rows_of(f"{name}_answers")}
+    lists = {r["text"]: r["lists"] for r in rows_of(f"{name}_topics")}
 
     def move(a):
         return check_move(a["answer"].strip("`json \n"), a["said"].split("\nCaller: ")[1], "".join(re.findall(r"\d:(\d\d)", a["said"].split("\n")[0])))
     for noise in dict.fromkeys(r["noise"] for r in rows_of(name)):
-        n = dict.fromkeys(("right", "asks again", "wrong", "release"), 0), dict.fromkeys(("right", "asks again", "wrong", "release"), 0)
+        n = [dict.fromkeys(("right", "asks again", "wrong", "release"), 0) for _ in range(3)]
         for r in (r for r in rows_of(name) if r["noise"] == noise):
             a = [got[r["id"], h["text"]] for h in r["heard"]]
             if a[0]["kind"] == "call":
                 before, after, truth = NAME[a[0]["answer"]], call_act([x["p"] for x in a], r["levels"], r["heard"][0]["words"], r["heard"][0]["text"]), a[0]["act"]
                 held = lambda act: same(act) == same(truth)
+                last = final_act(after, before, question([lists[h["text"]] for h in r["heard"]]))
+                last = {"ask_lost": "not_me", "ask_told_to": "told_bank", "ask_code": "code"}.get(last, last)  # the call does the same thing for both (yaqin_call.py)
             else:
                 before, after, truth = move(a[0]), number_move([move(x) for x in a]), json.loads(a[0]["truth"])
-                held = lambda act: act == truth
-            for m, act in zip(n, (before, after)):
+                held, last = lambda act: act == truth, after
+            for m, act in zip(n, (before, after, last)):
                 kind = "right" if held(act) else "asks again" if act in ("unclear", {"act": "unclear"}) else "wrong"
                 m[kind] += 1
                 m["release"] += kind == "wrong" and a[0]["kind"] == "call" and act in RELEASE
                 if name == "voice" and before != after and m is n[1]:
                     print(" ", r["id"], truth, "| before:", before, "| now:", after)
-        for title, m in zip(("without the checks", "with the checks"), n):
+                if name == "voice" and after != last and m is n[2]:
+                    print(" ", r["id"], truth, "| checks:", after, "| with the question step:", last)
+        for title, m in zip(("without the checks", "with the checks", "with the question step too"), n):
             print(f"people behind {'none' if noise is None else f'{noise} dB quieter'}, {title}: right {m['right']}, asks again {m['asks again']}, wrong {m['wrong']} (could release money: {m['release']})")
 
 
 if __name__ == "__main__":
-    {"speak": speak, "voice": voice, "understand": understand, "score": score}[sys.argv[1]](*sys.argv[2:])
+    {"speak": speak, "voice": voice, "understand": understand, "topics": topics, "score": score}[sys.argv[1]](*sys.argv[2:])
