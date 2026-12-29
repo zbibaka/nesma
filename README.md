@@ -229,7 +229,12 @@ were trained from the same data, blended into one, then calibrated on public Dar
 | "Somebody told me to pay" heard as "nobody" (lower is better) | 0 of 50 | 0 of 50 | 0 of 50 |
 | Wrong pair of digits changed (lower is better) | 0 of 97 | 7 of 97 | 2 of 97 |
 
-- **The test sentences were written by AI. It has not been tested on real voices.** 118 of them chose the version, and mistakes on the others showed which
+**With a real voice (2026-12-29): 33 of 40.** One Darija speaker, the author, answered 40 situations freely, in phone-quality sound heard by Sirocco: 26 of 33 call replies
+and 7 of 7 number sentences (one of them thanks to a rule in code, not the model). "It was me" was never understood when the speaker meant something else (0 of 12), nor "nobody" when somebody
+had told them to pay (0 of 10). But a plain "nobody told me" was understood only 1 time in 4: safe, but an honest customer's payment would wait. Above 90% sure, it was right 18 times of 19.
+It is a small test with one speaker. None of these sentences are used for training or for choosing.
+
+- **The 289 test sentences in the table were written by AI.** 118 of them chose the version, and mistakes on the others showed which
   situations to add to the training data and led to one extra rule, so these scores are a little flattering.
 - Its % means something now: with one temperature fitted on the 118, on the other call replies it says 89% on average and is right 88% of the time.
 - A word-counting program (naive Bayes) trained on the same rows gets 134 of 192 call replies.

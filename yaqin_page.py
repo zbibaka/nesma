@@ -10,6 +10,7 @@ from pathlib import Path
 
 import yaqin_train as y
 from yaqin_model import TEMPERATURE
+from yaqin_voice_test import SITUATIONS
 
 NAME = sys.argv[1] if len(sys.argv) > 1 else "cal"
 STEPS = [("base", "Before any training"), ("sft1", "1st training: 21,068 rows"), ("sft2", "2nd: 28,029 rows, more varied Darija"), ("v3a", "3rd: 31,348 rows, the missing situations added"),
@@ -83,7 +84,25 @@ def steps() -> str:
     return out
 
 
+def voice() -> tuple[str, str]:
+    """The voice test: its card, and the table of its 40 answers (local page only, never published)."""
+    f = y.OUT / "voice" / "answers.jsonl"
+    if not f.exists():
+        return '<div class="card">Real voice<b>Not tested</b></div>', ""
+    got = y.read(f)
+    (n, of), calls = count(got), [r for r in got if r["kind"] == "call"]
+    very = [r for r in calls if percent(r) > 0.9]
+    trs = "".join(
+        f'<tr><td>{escape(s)}</td><td><span lang="ar" dir="rtl">{escape(said(r))}</span></td><td>{escape(words(r, "answer"))}{f"<small>{100 * percent(r):.0f}% sure</small>" if "p" in r else ""}</td>'
+        f'<td class="{"ok" if y.right(r) else "bad"}">{"✓ Right" if y.right(r) else "✗ Wrong"}</td></tr>' for r, (_, _, _, s) in zip(got, SITUATIONS, strict=True))
+    return (f'<div class="card">Your real voice<b>{100 * n / of:.0f}%</b><span class="soft">{n} of {of}, spoken, heard by Sirocco</span></div>',
+            f'<h2>Your voice test: {n} of {of}</h2><p class="soft">Call replies {"{} of {}".format(*count(calls))}, number sentences {"{} of {}".format(*count(got, lambda r: r["kind"] == "number"))}. '
+            f'When above 90% sure on the call: right {sum(map(y.right, very))} of {len(very)}. One speaker, 40 sentences: a small test, but the only one with a real voice.</p>'
+            f'<div class="wrap"><table><tr><th>Your situation</th><th>What Sirocco heard</th><th>What Yaqin understood</th><th></th></tr>{trs}</table></div>')
+
+
 def page() -> str:
+    card, heard = voice()
     hand0, hand1 = hands("base"), hands(NAME)
     held = [r for r in hand1 if r["kind"] == "call" and not y.right(r) and r["act"].startswith("told_") and LETTER[r["answer"]] in {MEANS[a] for a in MEANS if a.startswith("told_")}]
     made = collections.Counter(r["kind"] for r in y.read(y.OUT / "train.jsonl"))
@@ -114,11 +133,12 @@ h1{{font-size:28px;margin:0}}h2{{font-size:20px;margin:40px 0 4px}}h3{{font-size
 .wrap{{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}}table{{border-collapse:collapse;width:100%;font-size:14px}}th,td{{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}}tr:last-child td{{border:0}}
 th{{font-weight:500}}[dir=rtl]{{display:block;font-size:17px;text-align:right}}tr.now td{{font-weight:600}}small,.q{{display:block;font-size:12px}}.ok{{color:var(--ok);white-space:nowrap}}.bad{{color:var(--bad);font-weight:600;white-space:nowrap}}
 button{{font:inherit;font-size:14px;padding:6px 14px;margin:0 6px 10px 0;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer}}button[aria-pressed=true]{{background:var(--ink);color:var(--bg)}}
-</style><main><h1>Yaqin results</h1><p class="soft">Model: Qwen3.5-2B, {dict(STEPS)[NAME].lower()}, 29 December 2026. Yaqin's scores are on written sentences made by AI, not real voices.</p>
+</style><main><h1>Yaqin results</h1><p class="soft">Model: Qwen3.5-2B, {dict(STEPS)[NAME].lower()}, 29 December 2026. Except for your voice test, the scores are on written sentences made by AI.</p>
 <div class="tiles"><div class="card">Understands call replies<b>{100 * call[0] / call[1]:.0f}%</b><span class="soft">{call[0]} of {call[1]}, new style</span></div>
 <div class="card">Understands number sentences<b>{100 * num[0] / num[1]:.0f}%</b><span class="soft">{num[0]} of {num[1]}, new style</span></div>
 <div class="card">Says it is sure<b>{sure:.0f}%</b><span class="soft">on average, and right {100 * call[0] / call[1]:.0f}%. When above 90% sure: right {sum(map(y.right, very))} of {len(very)}</span></div>
-<div class="card">Real voices<b>Not tested</b><span class="soft">your voice test, planned Dec 31</span></div></div>
+{card}</div>
+{heard}
 <h2>Every version we trained</h2><p class="soft">Test 3 (118 hard sentences) chose the winner, so its score is a little flattering. Money mistakes: lower is better.</p>
 <div class="wrap"><table><tr><th>Version</th><th>Test 3, all</th><th>All 3 tests: call replies</th><th>All 3 tests: number sentences</th><th>Money mistakes</th></tr>{steps()}</table></div>
 <p class="soft" style="margin-top:10px">A simple word-counting program trained on the same rows gets 134 of 192 call replies.</p>
