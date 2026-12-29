@@ -251,6 +251,9 @@ translators blind, `yaqin_page.py` makes the results page,
 **Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
 non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.
 
+**Credit:** the Darija number words in `darija_numbers.py` are adapted from the [Darija Open Dataset (DODa)](https://github.com/darija-open-dataset/dataset)
+by Aissam and Hamza, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). They don't endorse this project.
+
 **Live demo:** read out the random number on the page and watch what Sirocco hears, what it hears in the changed copies and what Nesma decides.
 It runs on your machine only and turns the voice into phone-quality sound like the test clips. A recording is kept only if you
 press Save (`out/demo/`, never in this repo); the page then scores the card check on the ones saved since the rule last changed. It uses one
