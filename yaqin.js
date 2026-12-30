@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}, pct=v=>Math.round(v*100)+"%", wait=ms=>new Promise(r=>setTimeout(r,ms));
 const SVG=(t,a,x)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
 const HOW={slow80:"Much slower",slow90:"Slower",fast110:"Faster"};
-const API=location.protocol=="https:"?"https://zbibaka--yaqin-web.modal.run":"";  // the website's pages are on GitHub, Yaqin is on Modal (yaqin_web.py)
+const API=location.hostname=="zbibaka.github.io"?"https://zbibaka--yaqin-web.modal.run":"";  // the website's pages are on GitHub, Yaqin is on Modal (yaqin_web.py)
 let awake=false,asleep=false,stopTalk=null;
 
 // ---- is Yaqin awake ---- (each page has its own ready(), for its button)

@@ -34,7 +34,7 @@ from yaqin_voice import CALL as SAY, CLIPS, LINES, NUMBERS, PAY
 
 HERE, PORT, IDLE, MAX_BODY = Path(__file__).parent, 8713, 600, 3_000_000
 LOG = HERE / "out" / "yaqin" / "calls.jsonl"
-SITE = None  # on the internet (yaqin_web.py): the only website that may call this
+SITE = OWN = None  # on the internet (yaqin_web.py): the website and this server's own address, the only two that may call this
 PLACE = {"pay_1": "online shop, at night", "pay_2": "cash machine in another city", "pay_3": "transfer to a new person",
          "pay_4": "phone top-up", "pay_5": "hotel abroad", "pay_6": "shop"}  # the same words as in training
 ENGLISH = {
@@ -364,7 +364,7 @@ class Page(BaseHTTPRequestHandler):
 
     def allowed(self) -> bool:  # no other website may use the GPUs
         if SITE:  # a sound asked by <audio> says nothing about its page
-            return self.headers.get("Origin") == SITE or self.command == "GET" and self.headers.get("Origin") is None
+            return self.headers.get("Origin") in (SITE, OWN) or self.command == "GET" and self.headers.get("Origin") is None
         hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
         return self.headers.get("Host") in hosts and self.headers.get("Origin") in {None, *(f"http://{h}" for h in hosts)}
 
@@ -372,13 +372,13 @@ class Page(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send(403, {"error": "local use only"})
         clip = re.fullmatch(r"/clip/([a-z0-9_]+)\.mp3", self.path)
-        if self.path in PAGES and not SITE:
+        if self.path in PAGES:
             file, kind = PAGES[self.path]
             return self.send(200, (HERE / file).read_bytes(), kind + "; charset=utf-8")
         if clip and clip[1] in LINES and (CLIPS / f"{clip[1]}.mp3").exists():
             return self.send(200, (CLIPS / f"{clip[1]}.mp3").read_bytes(), "audio/mpeg")
-        if self.path == "/yaqin_data.json" and not SITE:
-            return self.send(200, data())
+        if self.path == "/yaqin_data.json":
+            return self.send(200, json.loads((HERE / "yaqin_data.json").read_text(encoding="utf-8")) if SITE else data())
         if self.path == "/api/status":
             return self.send(200, {n: "asleep" if s == "ready" and time.time() - last[n] > IDLE else s for n, s in state.items()})
         if self.path == "/api/results":

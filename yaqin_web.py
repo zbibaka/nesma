@@ -1,4 +1,4 @@
-"""Yaqin on the internet: the pages are on GitHub Pages, this is what they call. One small web server and one GPU that sleeps when nobody talks.
+"""Yaqin on the internet: the pages are on GitHub Pages, this is what they call. It shows the same pages itself, for when GitHub is down. One small web server and one GPU that sleeps when nobody talks.
 
     python -X utf8 build/yaqin_web.py                # self-check, no GPU
     python -X utf8 -m modal deploy build/yaqin_web.py   # puts it online at https://zbibaka--yaqin-web.modal.run
@@ -19,7 +19,7 @@ import modal
 from sirocco_modal import REPO, REV
 from yaqin_train import QWEN, ROOT, models
 
-SITE, PORT, IDLE = "https://zbibaka.github.io", 8713, 300
+SITE, OWN, PORT, IDLE = "https://zbibaka.github.io", "https://zbibaka--yaqin-web.modal.run", 8713, 300
 HOURS, MONTH = 3, 28  # an hour costs about $0.83 on the GPU, and the small web server up to $7 a month
 HERE, KEEP = Path(__file__).parent, Path("/keep")
 CODE = ("darija_numbers", "number_fixer", "nesma", "listen_again", "sirocco_modal", "yaqin_model", "yaqin_listen", "yaqin_train", "yaqin_brain", "yaqin_voice", "yaqin_number", "yaqin_call")
@@ -30,6 +30,8 @@ base = modal.Image.debian_slim(python_version="3.12").apt_install("ffmpeg")
 gpu = (base.uv_pip_install("torch", "transformers==5.14.1", "peft==0.22.0", "accelerate", "flash-linear-attention", "librosa", "soundfile", "julius", "numpy", "huggingface_hub")
        .run_commands(f"hf download {REPO} --revision {REV} --exclude 'assets/*'", f"hf download {QWEN[0]} --revision {QWEN[1]}").add_local_python_source(*CODE))
 cpu = base.add_local_python_source(*CODE).add_local_dir(HERE / "out" / "yaqin" / "clips", "/root/out/yaqin/clips")
+for page in ("index.html", "yaqin_call.html", "yaqin_number.html", "yaqin.css", "yaqin.js", "yaqin_data.json"):
+    cpu = cpu.add_local_file(HERE / page, f"/root/{page}")
 
 
 @app.cls(image=gpu, gpu="L4", volumes={ROOT: models}, timeout=300, startup_timeout=900, scaledown_window=IDLE, max_containers=1)
@@ -89,7 +91,7 @@ class Far:
 def web():
     import yaqin_call as c
     import yaqin_number as n
-    c.SITE, c.IDLE, c.LOG = SITE, IDLE, KEEP / "calls.jsonl"
+    c.SITE, c.OWN, c.IDLE, c.LOG = SITE, OWN, IDLE, KEEP / "calls.jsonl"
     n.LOG, n.PUBLIC = KEEP / "rounds.jsonl", True
     meter, both = Meter(KEEP / "hours.json"), Both()
     c.models.update({name: Far(name, meter, both) for name in ("ears", "mind")})

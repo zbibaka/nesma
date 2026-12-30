@@ -249,8 +249,8 @@ least 70% sure, and for an answer that could release money there must be no soun
 Here, mixing up *who* told the customer to pay counts as understood: the payment is held either way (that is why 33 of 40 becomes 35). The limits were set on the robot voices and on real DODa clips,
 so only the real-voice rows are a test. It can't catch a sentence that Sirocco hears wrong the same way every time.
 
-**The website**, https://zbibaka.github.io/nesma/ : the explanation with graphs (`index.html`) and both games. The pages are on GitHub Pages. `yaqin_web.py` is the server behind them on Modal: the same programs as below,
-Sirocco and the small models on one L4 that sleeps after 5 minutes. Only the website may call it, it saves only the result of a round or a call, and it stops waking after 3 hours a day or 28 a month.
+**The website**, https://zbibaka.github.io/nesma/ : the explanation with graphs (`index.html`) and both games. The pages are on GitHub Pages (same pages, second address: https://zbibaka--yaqin-web.modal.run/). `yaqin_web.py` is the server behind them on Modal: the same programs as below,
+Sirocco and the small models on one L4 that sleeps after 5 minutes. Only these two addresses may call it, it saves only the result of a round or a call, and it stops waking after 3 hours a day or 28 a month.
 
 **The call** (`yaqin_call.py`, on the website or on your computer with the models on Modal). Yaqin calls about an invented payment, you answer out loud, and the page shows its head live: the words it hears, what it
 thinks you mean with a % for each meaning (already while you speak), the 4 checks, and the rule that decides. The payment is on hold from the start. One path lets it through: "it was me", then "nobody
