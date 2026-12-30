@@ -271,6 +271,30 @@ not of this one, and it can't release a payment.
 There is no real voice in this test yet. The step also has a price on ordinary answers: more of them get an answer to a question nobody asked ("with the question step too" in the table before). The objection was added after seeing the scores: it makes Yaqin repeat itself to 2 or 3 more honest answers out of 66, and it stops sentences such as
 "the branch manager asked me to do it" from counting as "it was me".
 
+**The number challenge** (`yaqin_number.py`, same page and same server, `/number`). The page shows an invented 16-digit number and you read it out loud, as messily as you like. The goal: make Yaqin save a wrong one.
+Next to it an ordinary bot, with the same Sirocco and the same Number Fixer, saves whatever has 16 digits.
+- **The key.** The last 2 digits are chosen so that the whole number divides by 97. One wrong digit always breaks that, so Yaqin saves only a number whose key fits. About 1 random wrong number in 97 still fits.
+- **The doubt.** When the key doesn't fit, it compares 3 copies of the sound at other speeds and Sirocco's 5 guesses. If one repair fits, it asks: "79 or 76?", or reads the whole number back. It never saves its own repair without asking.
+- **The limits.** 3 questions, then it gives up. The small model only reads sentences with words the rules don't know, all 4 listens must agree, and the key still has the last word.
+
+Replay on 129 real recordings of numbers, first answer only. They had no key, so each was given the one its true digits would have:
+
+| | Saved right | Saved **wrong** | Asks about a repair | Asks to repeat |
+|---|---|---|---|---|
+| Ordinary bot | 98 | **22** | - | 9 |
+| Yaqin | 98 | **0** | 17 (15 offer the right number) | 14 |
+
+It is a replay of recordings the rules had already seen, not a new test, and nobody has tried to trick it on purpose yet.
+72 full rounds with robot voices and the real models (2026-12-30; normal, noisy, fast, corrected half-way, started again, or with a question first):
+
+| | Saved right | Saved wrong | Saved nothing |
+|---|---|---|---|
+| Ordinary bot | 30 | **3** | 39 |
+| Yaqin | 58 | **0** | 14 |
+
+The robots answer honestly, and small fixes were made after the first 36 rounds. Many of the 14 had a robot pronunciation of 14, 18 or 19 that Sirocco writes in a way the Number Fixer doesn't know, repeated the same way each time.
+No real person has played yet.
+
 - **The 289 test sentences in the table were written by AI.** 118 of them chose the version, and mistakes on the others showed which
   situations to add to the training data and led to one extra rule, so these scores are a little flattering.
 - Its % means something now: with one temperature fitted on the 118, on the other call replies it says 89% on average and is right 88% of the time.
@@ -279,6 +303,7 @@ There is no real voice in this test yet. The step also has a price on ordinary a
 
 ```
 python yaqin_model.py      # what the model reads and may answer; self-check, no dependencies
+python yaqin_number.py     # self-check of the number challenge; "replay" needs the author's recordings
 python yaqin_call.py check # self-check of the call's rules; without "check" it opens the call (needs the model, not published)
 python yaqin_train.py      # self-check, needs the modal package; the steps are listed at the top of the file
 python yaqin_questions_train.py # self-check of the question training; yaqin_questions_test.py measures it, yaqin_replay.py makes the word-by-word chart of the page

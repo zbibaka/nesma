@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Yaqin save a wrong number</title>
+<link rel="stylesheet" href="/yaqin.css">
+<style>
+.ar{unicode-bidi:plaintext}  /* a sentence with only digits is read from left to right */
+.num16{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;font:500 clamp(17px,2vw,24px)/1 var(--mono);font-variant-numeric:tabular-nums;text-align:center;direction:ltr}
+.num16>*{border:1px solid var(--line);border-radius:8px;padding:11px 0;background:var(--card);min-width:0}
+.num16 .none{color:var(--grey)}.num16 .doubt{background:var(--warn-bg);border-color:var(--warn);color:var(--warn);text-decoration:underline;text-underline-offset:5px}
+.num16 .bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.num16.small{font-size:15px;gap:4px}.num16.small>*{padding:6px 0;border-radius:6px}
+#screen{margin-top:10px}.game>.card .num16{grid-template-columns:repeat(4,minmax(0,1fr))}
+#lab .num16{gap:8px;margin:18px 0 14px}#lab .pairbox{display:flex;padding:0;overflow:hidden}#lab .pairbox button{flex:1;border:0;border-radius:0;background:none;font:inherit;padding:14px 0;min-width:0}#lab .pairbox button:hover{background:var(--blue-bg)}#lab .changed{color:var(--bad);font-weight:700;text-decoration:underline;text-underline-offset:5px}
+.key{border-radius:8px;padding:12px 14px;background:var(--soft-bg)}.key b{display:block;font-size:18px}.key.yes{background:var(--good-bg)}.key.no{background:var(--warn-bg)}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.sides .state{font-weight:600;margin:4px 0 10px}
+.row16{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;padding:4px 0;font-size:14px;color:var(--soft)}
+@media(max-width:900px){.sides{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.num16{gap:4px;font-size:16px}#lab .num16{grid-template-columns:repeat(4,minmax(0,1fr))}.row16{grid-template-columns:minmax(0,1fr);gap:4px}#before2 .num16{font-size:20px}.game>.card:has(#during:not([hidden])) .num16{font-size:16px}.game>.card:has(#during:not([hidden])) .num16>*{padding:5px 0}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="brand" href="#top"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="/">The scam call</a><a href="#play">Play</a><a href="#attack">Ways to attack it</a><a href="#how">How it thinks</a><a href="#scores">Scores</a><a href="#limits">Limits</a><span id="awake" role="status">Checking if Yaqin is awake...</span></div></nav>
+
+<header class="wrap hero" id="top">
+  <div><h1>Try to make it save a wrong number</h1>
+    <p class="lead">Read a made-up number out loud in Darija, as messily as you like. An ordinary bot saves whatever it hears. Yaqin saves it, asks about the part it doubts, or gives up.</p>
+    <a class="go" href="#play">Play a round</a></div>
+  <div class="card" id="lab" role="group" aria-label="Try the key">
+    <h3>How does it know it misheard? Click any digit.</h3>
+    <div class="num16" id="lab-n"></div>
+    <div class="key" id="lab-k" role="status"><b></b><span class="soft"></span></div>
+    <div class="controls"><button id="lab-back">Put the number back</button><button id="lab-new">Another number</button></div>
+    <p class="soft" style="margin-top:12px">The last two digits are a key, chosen so that the whole number divides by 97. Change one digit anywhere and it stops dividing, so Yaqin knows something is wrong before it saves.</p></div>
+</header>
+<div class="wrap"><div class="facts" id="facts"></div></div>
+
+<section class="part wrap" id="play">
+  <h2>Play a round, and watch it think</h2>
+  <p class="lead">Every number here is live. The first card is your side. The others show what happens inside Yaqin.</p>
+  <div class="game">
+    <div class="card" role="group" aria-label="The round">
+      <div id="before">
+        <h3>Your job</h3>
+        <p style="margin:8px 0 14px">A number appears. Read it in Darija, two digits at a time or however you like, and try to get it saved wrong. Mumble, turn on the TV, change your mind in the middle.</p>
+        <button class="main" id="start" disabled>Start a round</button>
+        <p class="soft" style="margin-top:10px">Your voice goes to a rented graphics card, becomes text, and is then dropped. Only digits and the result are kept. Never read a real card or account number.</p>
+      </div>
+      <div id="during" hidden>
+        <div class="soft">Read this number:</div><div class="num16" id="screen"></div>
+        <div id="talk" aria-live="polite"></div>
+        <div id="mic"><div id="now" role="status"></div><canvas id="wave" aria-hidden="true"></canvas><div class="row"><button id="done">I finished speaking</button><button id="leave">Leave</button></div></div>
+        <div id="end" hidden><b></b><span></span></div>
+        <div class="row" id="blame" hidden><span class="soft" style="width:100%">Did you read exactly the number on the screen?</span><button data-yes="0">I read it right</button><button data-yes="1">I misread it</button></div>
+        <button class="main" id="again" hidden style="margin-top:12px">New round</button>
+      </div>
+      <p class="msg" id="msg" role="alert"></p>
+    </div>
+    <div class="brain" role="group" aria-label="Inside Yaqin">
+      <div class="meters"><div><b id="m-digits">0</b>of 16 digits</div><div><b id="m-left">–</b>left over, must be 0</div><div><b id="m-listens">0</b>listens</div><div><b id="m-asked">0 of 3</b>questions used</div></div>
+      <div class="card stage" id="s1"><div class="head"><span class="num">1</span><h3>What I hear</h3><span class="tag" id="t1"></span></div><p class="learn">Your voice becomes phone-quality sound, then written Darija, then digits.</p><div class="ar" id="heard" lang="ar"></div><div class="num16" id="digits" style="margin-top:8px"></div></div>
+      <div class="card stage" id="s2"><div class="head"><span class="num">2</span><h3>Does the key fit?</h3><span class="tag" id="t2"></span></div><p class="learn">I divide the 16 digits by 97. If nothing is left over, I save. If something is left, I misheard or you misread.</p><div class="key" id="key"></div></div>
+      <div class="card stage" id="s3"><div class="head"><span class="num">3</span><h3>What do my other listens say?</h3><span class="tag" id="t3"></span></div><p class="learn">Only when the key fails: I listen again slower and faster, and read my other guesses. The pairs that change are the ones I doubt.</p><div id="listens"></div></div>
+      <div class="card stage" id="s4" hidden><div class="head"><span class="num">+</span><h3>What did you mean?</h3><span class="tag" id="t4"></span></div><p class="learn">You said more than digits, so the small model reads the sentence, for each listen. I follow it only if all 4 agree.</p><div id="meant"></div></div>
+      <div class="card stage" id="s5"><div class="head"><span class="num">4</span><h3>What I decide</h3><span class="tag" id="t5"></span></div><p class="learn">Fixed rules. A number whose key doesn't fit is never saved, and I never save my own repair without asking you.</p><div id="verdict"></div></div>
+    </div>
+  </div>
+  <div class="sides" aria-live="polite">
+    <div class="card"><h3>The ordinary bot</h3><p class="soft">Same ears, same digits. It only counts them: 16 means saved.</p><div class="state" id="bot-s"></div><div class="num16" id="bot-n"></div></div>
+    <div class="card"><h3>Yaqin</h3><p class="soft">Checks the key, doubts itself, asks.</p><div class="state" id="yaq-s"></div><div class="num16" id="yaq-n"></div></div>
+  </div>
+</section>
+
+<section class="part wrap" id="attack">
+  <h2>Ways to attack it</h2><p class="lead">Some ideas. Yours are probably better.</p>
+  <div class="card scroll"><table id="attacks"><tr><th>Do this</th><th>For example</th><th>What Yaqin should do</th></tr></table></div>
+</section>
+
+<section class="part wrap" id="how">
+  <h2>How it thinks</h2><p class="lead">A clear number is saved after one listen. The rest happens only when there is a doubt.</p>
+  <div class="steps">
+    <div><span class="num">1</span><h3>Hear</h3><p>Sirocco, a speech model made for Moroccan Darija, writes the words. Code turns them into digits: "خمسة وربعين" is 45.</p></div>
+    <div><span class="num">2</span><h3>Check the key</h3><p>The number divides by 97 or it doesn't. Bank account numbers use the same kind of trick. It catches every single wrong digit and every swap of two neighbours.</p></div>
+    <div><span class="num">3</span><h3>Doubt itself</h3><p>It listens again at three other speeds. If "79" becomes "76" at another speed, that pair is the doubt, and the key says which one could be right.</p></div>
+    <div><span class="num">4</span><h3>Understand</h3><p>"No, that 76 is really 79" isn't a number, it's a correction. Simple ones are read by rules. For messy ones, a small language model says what you meant. It can't invent a digit: a new pair must have been heard.</p></div>
+    <div><span class="num">5</span><h3>Ask or give up</h3><p>One doubtful pair: "76 or 79?". More than one: it reads the whole number back. After three questions it saves nothing and says so.</p></div>
+  </div>
+</section>
+
+<section class="part wrap" id="scores">
+  <h2>Scores</h2><p class="lead">Yaqin's defeats are counted here too.</p>
+  <div class="two">
+    <div class="card" id="cards"><h3>On recordings we already had</h3><p class="soft">Both bots on the same 129 recorded numbers, first answer only. Those recordings had no key, so we gave each one the key it would have had. The 102 older ones also helped us tune the hearing, so this is not a fresh test.</p></div>
+    <div class="card"><h3>Your rounds</h3><p class="soft" id="version"></p><div id="rounds"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Last rounds</h3><div class="scroll" id="last"></div></div>
+</section>
+
+<section class="part wrap" id="limits">
+  <h2>What it is, and what it isn't</h2><p class="lead">Read this before you believe the numbers.</p>
+  <div class="card scroll"><table>
+    <tr><th scope="row">What the key misses</th><td>Swapping the pair 00 with 97, 01 with 98 or 02 with 99. And a completely wrong number passes about 1 time in 97.</td></tr>
+    <tr><th scope="row">It needs a key</th><td>This only works for numbers that carry one, like bank account numbers. A phone number has none.</td></tr>
+    <tr><th scope="row">If you misread</th><td>Read another number whose key fits, and Yaqin will save it. It checks what it heard, not what is on your screen.</td></tr>
+    <tr><th scope="row">Darija only</th><td>Numbers said in French aren't understood yet. Yaqin asks you to repeat, then gives up.</td></tr>
+    <tr><th scope="row">The ordinary bot</th><td>We built it: the same ears without the doubt. It isn't anybody's product.</td></tr>
+    <tr><th scope="row">Tested by people</th><td>A few voices, no fresh test of this game yet. Your rounds are the first ones.</td></tr>
+  </table></div>
+</section>
+<footer><div class="wrap">Yaqin means "certainty". A student project, not linked to any bank or AI company. The numbers are invented and can't be bank cards. AI voice, ElevenLabs.</div></footer>
+<script src="/yaqin.js"></script>
+<script>
+let W=null,game=null,truth="",stream=null,round=0,player=new Audio(),skip=null,used=0;
+const pairs=d=>d.match(/..?/g)||[], left=d=>d.length==16?Number(BigInt(d)%97n):null;
+const REPLY={who:"Who are you?",robot:"Are you a robot?",why:"Why do you want the number?",bank:"Are you a bank?",real:"Is this a real number?",privacy:"Are you recording me?",what:"What do I have to do?",hello:"Hello",thanks:"Thank you",stop:"I want to stop",other:"Something else",again:"What did you say?"};
+const MEANT=m=>m.act=="correct"?`Pair ${m.place} becomes ${m.new}`:m.act=="question"?"They ask: "+REPLY[m.reply]:{restart:"They want to start again",yes:"Yes",no:"No",number:"Only digits",unclear:"I can't tell"}[m.act];
+function show(box,d,mark=()=>""){const p=pairs(d);box.replaceChildren(...Array.from({length:Math.max(8,Math.min(p.length,12))},(_,i)=>el("span",p[i]?mark(i,p[i]):"none",p[i]||"··")))}
+function ready(){$("start").disabled=!W||!(awake||asleep);$("start").textContent=asleep?"Wake Yaqin up":"Start a round"}
+
+// ---- try the key ----
+let lab="4107799083016667",now=lab;
+function drawLab(){
+  $("lab-n").replaceChildren(...pairs(now).map((p,i)=>{const box=el("div","pairbox");[...p].forEach((c,k)=>{const at=2*i+k,b=el("button",now[at]!=lab[at]?"changed":"",c);b.setAttribute("aria-label",`Digit ${at+1}: ${c}. Change it`);
+    b.onclick=()=>{now=now.slice(0,at)+(+c+1)%10+now.slice(at+1);drawLab();$("lab-n").querySelectorAll("button")[at].focus()};box.append(b)});return box}));
+  const r=left(now),[t,s]=$("lab-k").children;$("lab-k").className="key "+(r?"no":"yes");
+  t.textContent=r?`${r} left over: I would not save this`:"0 left over: the key fits";
+  s.textContent=r?"Yaqin would listen again, or ask you.":now==lab?"Yaqin would save this number at once.":"You changed the number and the key still fits. Well done, that's a real blind spot."}
+function newLab(){const d=Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>x%10).join("");lab=now=d+String((97n-BigInt(d+"00")%97n)%97n).padStart(2,"0");drawLab()}
+$("lab-back").onclick=()=>{now=lab;drawLab()};$("lab-new").onclick=newLab;drawLab();
+
+// ---- the brain ----
+function work(n){for(let i=1;i<6;i++)$("s"+i).classList.toggle("work",i==n)}
+function tag(i,text,live){$("t"+i).textContent=text;$("t"+i).className="tag"+(live?" live":"")}
+function clear(){for(let i=1;i<6;i++)tag(i,"");$("heard").textContent="";$("heard").className="ar";show($("digits"),"");$("key").className="key";$("key").textContent="I check when you finish.";$("listens").replaceChildren(el("span","soft","Only if the key doesn't fit."));$("s4").hidden=true;$("verdict").className="";$("verdict").textContent="Nothing is saved yet.";$("m-digits").textContent=0;$("m-left").textContent="–";$("m-listens").textContent=0}
+function digits(d){show($("digits"),d);$("digits").dataset.d=d;$("m-digits").textContent=d.length;$("m-left").textContent=left(d)??"–"}
+function heard(s){
+  $("heard").className="ar";$("heard").textContent=s.text||"(nothing)";digits(s.number||s.digits);tag(1,`${s.confidence==null?"":pct(s.confidence)+" sure of the words, "}${s.seconds.toFixed(1)} s`);$("m-listens").textContent=1;bubble("me",s.text||"(nothing)");
+  $("key").className="key "+(s.left===0?"yes":"no");$("key").replaceChildren(el("b","",s.left===0?"0 left over: it fits":s.left!=null?`${s.left} left over: something is wrong`:s.digits?`${s.number.length} digits, not 16`:"No digits in this sentence"),el("span","soft",s.left===0?"I can trust all 16 digits.":s.left!=null?"I don't know which digit yet.":s.digits?"I can't check the key without all 16.":"I look for what you mean instead."));
+  if(s.bot){show($("bot-n"),s.bot);$("bot-s").textContent="Saved. It has no doubt."}else $("bot-s").textContent="Not 16 digits: asks to repeat";work(s.left===0?5:3);if(s.left!==0)tag(3,"listening again",true)}
+function listens(s){
+  const all=[{name:"First listen",digits:$("digits").dataset.d},...s.listens.map(x=>({name:HOW[x.name]||"Other "+x.name,digits:x.digits}))],full=all.filter(x=>x.digits.length==16),differ=i=>new Set(full.map(x=>x.digits.substr(2*i,2))).size>1;
+  $("listens").replaceChildren(...all.map(x=>{const r=el("div","row16"),n=el("div","num16 small");if(x.digits.length==16)show(n,x.digits,i=>differ(i)?"doubt":"");r.append(el("span","",x.name),x.digits.length==16?n:el("span","",x.digits?`${x.digits.length} digits, I can't line them up`:"no digits"));return r}));
+  tag(3,s.seconds.toFixed(1)+" s");$("m-listens").textContent=all.length;work(5)}
+function thought(s){$("s4").hidden=false;tag(4,s.seconds.toFixed(1)+" s");
+  $("meant").replaceChildren(...s.moves.map((m,i)=>{const r=el("div","row16");r.append(el("span","",["First listen",...Object.values(HOW)][i]),el("span","",MEANT(m)));return r}),el("p","",s.move.act=="unclear"?"They don't agree, or I can't tell. I ignore it.":"All 4 agree: "+MEANT(s.move)));work(5)}
+const SAID={saved:"I save the number",pair:"I ask about one pair",whole:"I read the whole number back",repeat:"I ask you to repeat",answer:"I answer you, then ask again",restart:"I start again",nothing:"I heard nothing",stopped:"I stop here","give up":"I give up"};
+function decided(s){
+  $("verdict").className=s.action=="saved"||s.action=="answer"||s.action=="restart"?"next":"unclear";$("verdict").replaceChildren(el("b","",SAID[s.action]),el("span","",s.why));tag(5,s.seconds.toFixed(1)+" s after you finished");$("m-asked").textContent=s.questions+" of 3";
+  if($("t3").classList.contains("live"))tag(3,"");  // it was not needed
+  if(s.action=="pair"){show($("yaq-n"),s.number,i=>i==s.pair?"doubt":"");$("yaq-s").textContent=`Doubts pair ${s.pair+1}: ${s.options.join(" or ")}?`}
+  else if(s.action=="whole"){show($("yaq-n"),s.number,()=>"doubt");$("yaq-s").textContent="Asks if the whole number is right"}
+  else if(!s.end)$("yaq-s").textContent="Nothing saved yet";
+  if(s.end){const wrong=(d,box)=>show(box,d||"",(i,p)=>p==truth.substr(2*i,2)?"":"bad"),bot=s.bot;wrong(s.end=="saved"?s.number:"",$("yaq-n"));$("yaq-s").textContent=s.end=="saved"?s.right?"Saved, and right":"Saved, and WRONG":"Saved nothing";wrong(bot,$("bot-n"));$("bot-s").textContent=bot?bot==truth?"Saved, and right":"Saved, and WRONG":"Saved nothing: it never heard 16 digits"}}
+
+// ---- the round ----
+function bubble(who,ar){const b=el("div","say "+who);b.append(el("div","ar",ar));$("talk").append(b);$("talk").scrollTop=1e6}
+async function speak(ids,me){  // "Cut in" stops the voice and opens the microphone
+  let cut=false;bubble("",ids.map(i=>W.say[i].replace(/\.$/,"")).join(ids.length>3?"، ":" "));$("now").textContent="Yaqin is speaking";$("done").textContent="Cut in";$("done").disabled=false;
+  for(const id of ids){if(me!=round||cut)break;
+    player.src="/clip/"+id+".mp3";
+    await new Promise(ok=>{skip=()=>{cut=true;player.pause();ok()};const read=()=>setTimeout(ok,1200);player.onended=ok;player.onpause=()=>{if(me!=round)ok()};player.onerror=read;player.play().catch(read)})}  // no sound: the text stays on the screen
+  skip=null}
+async function record(me){
+  let over=false,first=true;$("mic").className="on";$("now").textContent="Your turn, speak now";$("done").textContent="I finished speaking";work(1);tag(1,"listening",true);
+  const sound=await capture(stream,()=>me==round,async part=>{const r=await(await fetch("/api/number/peek?round="+game,{method:"POST",body:part})).json();
+    if(!over&&me==round&&r.text!=null){if(first)clear();first=false;tag(1,"listening",true);$("heard").className="ar live";$("heard").textContent=r.text;digits(r.digits);$("m-listens").textContent=1}},2.2,29);  // longer pauses: people breathe between pairs
+  over=true;if(first)clear();$("mic").className="";$("done").disabled=true;$("now").textContent="Yaqin is thinking";tag(1,"writing down everything",true);return sound}
+async function start(){
+  if(asleep)return wakeUp($("start"));
+  const me=++round;$("msg").textContent="";$("start").disabled=true;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$("msg").textContent="Yaqin needs the microphone. Allow it in the browser, then try again.";ready();return}
+  try{
+    const n=await(await fetch("/api/number/new",{method:"POST"})).json();game=n.round;truth=n.number;
+    $("before").hidden=true;$("during").hidden=false;$("end").hidden=$("blame").hidden=$("again").hidden=true;$("mic").hidden=false;$("talk").replaceChildren();show($("screen"),truth);$("m-asked").textContent="0 of 3";
+    for(const b of["bot","yaq"]){show($(b+"-n"),"");$(b+"-s").textContent="Listening"}
+    clear();await speak(n.say,me);
+    for(let errors=0;me==round;){
+      const sound=await record(me);if(me!=round)return;
+      let s;try{s=await steps("/api/number/hear?round="+game,sound,()=>me==round,s=>({heard,listens,thought,decided})[s.step](s))}catch(e){if(++errors>2)throw e;$("msg").textContent="Something failed ("+e.message+"). Nothing is saved. Say it again.";continue}
+      if(!s)return;$("msg").textContent="";await speak(s.say,me);if(me!=round)return;
+      if(s.end){finish(s);return}}
+  }catch(e){if(me==round){$("msg").textContent="The round stopped: "+e.message+". Nothing is saved.";$("mic").hidden=true;$("again").hidden=false}}
+  finally{if(me==round)stream.getTracks().forEach(t=>t.stop());work(0)}}
+function finish(s){
+  const botWrong=s.bot&&s.bot!=truth,lost=s.end=="saved"&&!s.right;$("mic").hidden=true;$("again").hidden=$("end").hidden=false;$("blame").hidden=!lost;$("end").className=lost?"bad":"";
+  $("end").children[0].textContent=lost?"You beat Yaqin":s.end=="saved"?"Yaqin saved the right number":"Yaqin saved nothing";
+  $("end").children[1].textContent=(lost?"It saved a wrong number. This defeat is counted. ":s.end=="saved"?"":"It wasn't sure, and it said so. ")+(botWrong?"The ordinary bot saved a wrong one.":s.bot?"The ordinary bot was right too.":"The ordinary bot saved nothing.");
+  results()}
+function back(){round++;player.pause();if(skip)skip();if(stream)stream.getTracks().forEach(t=>t.stop());work(0);$("during").hidden=true;$("before").hidden=false;$("msg").textContent="";ready()}
+$("start").onclick=start;$("again").onclick=back;$("leave").onclick=back;$("done").onclick=()=>{if(skip)skip();else if(stopTalk)stopTalk()};
+for(const b of $("blame").querySelectorAll("button"))b.onclick=async()=>{$("blame").hidden=true;await fetch(`/api/number/misread?round=${game}&yes=${b.dataset.yes}`,{method:"POST"});results()};
+
+// ---- the scores ----
+const LABELS=["right","saved nothing, or asked","wrong number saved"];
+async function results(){
+  const r=await(await fetch("/api/number/results")).json(),t=el("table"),h=el("tr");
+  $("version").textContent=`Version ${r.version} of the rules. A new version starts from zero.`;
+  if(!r.rounds){$("rounds").replaceChildren(el("p","soft","No round yet."));$("last").replaceChildren(el("p","soft","Each finished round appears here, the defeats too."));return}
+  $("rounds").replaceChildren(split("Ordinary bot","rounds",[r.bot_right,r.bot_none,r.bot_wrong],["right","saved nothing","wrong number saved"]),split("Yaqin","rounds",[r.right,r.none,r.wrong],["right","saved nothing","wrong number saved"]),
+    el("p","soft",`Yaqin asked at least one question in ${r.asked} of ${r.rounds} rounds.`+(r.wrong?` Of its ${r.wrong} defeats, ${r.wrong_silent} came without a question, and the player said they had misread ${r.misread}.`:"")));
+  for(const x of["On the screen","Ordinary bot","Yaqin","Questions","Seconds"])h.append(el("th","",x));t.append(h);
+  const cell=(d,x)=>d?pairs(d).join(" ")+(d==x?" ✓":" ✗ wrong"):"nothing";
+  for(const x of r.last){const q=el("tr");q.append(el("td","n",pairs(x.truth).join(" ")),el("td","n",cell(x.bot,x.truth)),el("td","n",cell(x.number,x.truth)),el("td","n",x.questions),el("td","n",x.seconds));t.append(q)}
+  $("last").replaceChildren(t)}
+function cards(c){
+  if(!c){$("facts").hidden=true;$("cards").append(el("p","soft","The recordings are not on this computer."));return}
+  const sum=k=>(c.older[k]||0)+(c.newer[k]||0),all=sum("all"),asks=sum("asks, right offered")+sum("asks, right not offered");
+  $("facts").replaceChildren(...[[all,"recorded numbers replayed through both bots"],[sum("bot wrong"),"wrong numbers saved by the ordinary bot"],[sum("saved wrong"),"wrong numbers saved by Yaqin, on the first answer"],[`${sum("asks, right offered")} of ${asks}`,"of its questions already contain the right number"]].map(([b,t])=>{const d=el("div");d.append(el("b","",b),el("span","soft",t));return d}));
+  $("cards").append(split("Ordinary bot","numbers",[sum("bot right"),sum("bot repeat"),sum("bot wrong")],["right","asked to repeat","wrong number saved"]),split("Yaqin","numbers",[sum("saved right"),asks+sum("repeat"),sum("saved wrong")],LABELS),
+    el("p","soft",`Yaqin's ${asks+sum("repeat")}: ${asks} questions about a pair or the whole number, ${sum("repeat")} "please repeat". ${c.newer.all} of the numbers were recorded after the rule was fixed: ordinary bot ${c.newer["bot wrong"]||0} wrong, Yaqin ${c.newer["saved wrong"]||0}.`))}
+for(const[a,ar,en,b]of[["Correct yourself","41 07 76... لا، ماشي 76، 79","no, not 76, 79","Change only that pair, then check the key"],["Start again in the middle","عاود من اللول","again, from the start","Forget everything before it"],["Mumble, or turn on the TV","","","Notice that the key fails, listen again, and ask"],["Say yes to a wrong pair","76","when it asks 76 or 79","Refuse it: the key doesn't fit"],["Talk about something else","علاش بغيتي الرقم؟","why do you want the number?","Answer you, then ask for the number again"],["Read too few digits","","","Say it doesn't have 16, and ask again"]]){const r=el("tr"),d=el("td");if(ar)d.append(el("div","ar",ar));if(en)d.append(el("div","soft",en));r.append(el("td","",a),d,el("td","",b));$("attacks").append(r)}
+for(const b of["bot","yaq"]){show($(b+"-n"),"");$(b+"-s").textContent="Waiting for a round"}
+fetch("/api/number/words").then(r=>r.json()).then(w=>{W=w;clear();cards(w.about.cards);status();results()});
+</script>
+</body>
+</html>

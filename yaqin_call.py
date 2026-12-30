@@ -1,6 +1,7 @@
 """The scam call: Yaqin calls about a strange payment, you answer out loud in Darija, and the page shows what goes on in its head.
 
     python -X utf8 build/yaqin_call.py            # then open http://localhost:8713   (Ctrl+C stops it and the 2 GPUs)
+                                                  # the number challenge (yaqin_number.py) is at http://localhost:8713/number
     python -X utf8 build/yaqin_call.py check      # self-check, no GPU
 
 Sirocco hears, the small model says what was meant, yaqin_listen.py decides if that can be trusted, and the rules below choose what happens.
@@ -23,11 +24,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import yaqin_number as number
 from listen_again import COPIES
 from number_fixer import fix
 from yaqin_listen import MAYBE, RELEASE, SURE, SURE_ASK, chances, checks, final_act, levels, question
-from yaqin_model import MEANS, MOMENTS, QUESTIONS, call_prompt, question_chances, question_prompts
-from yaqin_voice import CALL as SAY, CLIPS, PAY
+from yaqin_model import MEANS, MOMENTS, QUESTIONS, call_prompt, number_prompt, question_chances, question_prompts
+from yaqin_voice import CALL as SAY, CLIPS, LINES, NUMBERS, PAY
 
 HERE, PORT, IDLE, MAX_BODY = Path(__file__).parent, 8713, 600, 3_000_000
 LOG = HERE / "out" / "yaqin" / "calls.jsonl"
@@ -304,7 +306,7 @@ def about() -> dict:
 
 # ---- the page ----
 
-calls = {}
+calls, games = {}, {}
 
 
 def wake():
@@ -314,7 +316,7 @@ def wake():
     with wave.open(b, "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(8000), w.writeframes(bytes(16000))
     p = call_prompt("...", "yours", "...")
-    for name, jobs in (("ears", [("run", [{"id": "wake", "audio_key": "phone", "digits": False, "wav": b.getvalue()}]), ("listen_again", b.getvalue(), COPIES)]), ("mind", [("think", [p]), ("think", [p] * 3), ("think", question_prompts("...") * 4, "ask")])):
+    for name, jobs in (("ears", [("run", [{"id": "wake", "audio_key": "phone", "digits": False, "wav": b.getvalue()}]), ("listen_again", b.getvalue(), COPIES)]), ("mind", [("think", [p]), ("think", [p] * 3), ("think", question_prompts("...") * 4, "ask"), ("move", [number_prompt("...", "", "read the number")] * 4)])):
         if state[name] != "ready" or time.time() - last[name] > IDLE:
             state[name] = "waking up"
         threading.Thread(target=try_wake, args=(name, jobs), daemon=True).start()
@@ -326,6 +328,9 @@ def try_wake(name: str, jobs: list[tuple]):
             use(name, *job)
     except Exception as e:  # noqa: BLE001 - shown on the page
         print(name, "did not start:", type(e).__name__, e, flush=True)
+
+
+PAGES = {"/": ("yaqin_call.html", "text/html"), "/number": ("yaqin_number.html", "text/html"), "/yaqin.css": ("yaqin.css", "text/css"), "/yaqin.js": ("yaqin.js", "text/javascript")}
 
 
 class Six(ThreadingHTTPServer):  # "localhost" is tried here first on Windows; with nobody there, each request waits
@@ -353,9 +358,10 @@ class Page(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send(403, {"error": "local use only"})
         clip = re.fullmatch(r"/clip/([a-z0-9_]+)\.mp3", self.path)
-        if self.path == "/":
-            return self.send(200, (HERE / "yaqin_call.html").read_bytes(), "text/html; charset=utf-8")
-        if clip and clip[1] in SAY and (CLIPS / f"{clip[1]}.mp3").exists():
+        if self.path in PAGES:
+            file, kind = PAGES[self.path]
+            return self.send(200, (HERE / file).read_bytes(), kind + "; charset=utf-8")
+        if clip and clip[1] in LINES and (CLIPS / f"{clip[1]}.mp3").exists():
             return self.send(200, (CLIPS / f"{clip[1]}.mp3").read_bytes(), "audio/mpeg")
         if self.path == "/api/words":
             return self.send(200, {"say": {k: [t, ENGLISH[k]] for k, t in SAY.items()}, "means": MEANS, "acts": {m: a for m, (_, a) in MOMENTS.items()}, "questions": QUESTIONS, "asked": ASKED, "answers": {"who": "call_hello", "prove": "call_prove", "what": "pay_1", "lost": "call_stopped"} | ANSWER, "sure": SURE, "sure_ask": SURE_ASK, "release": sorted(RELEASE),
@@ -366,6 +372,10 @@ class Page(BaseHTTPRequestHandler):
             return self.send(200, {n: "asleep" if s == "ready" and time.time() - last[n] > IDLE else s for n, s in state.items()})
         if self.path == "/api/results":
             return self.send(200, results())
+        if self.path == "/api/number/words":
+            return self.send(200, {"say": {**NUMBERS, "ask_record": SAY["ask_record"]}, "about": number.about()})
+        if self.path == "/api/number/results":
+            return self.send(200, number.results())
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -385,31 +395,66 @@ class Page(BaseHTTPRequestHandler):
             for old in list(calls)[:-20]:
                 calls.pop(old, None)
             return self.send(200, {"call": i, "payment": call.payment, "say": call.start()})
+        if url.path.startswith("/api/number/"):
+            return self.number(url.path[12:], q, body)
         call = calls.get(q.get("call"))
-        if url.path not in ("/api/peek", "/api/hear") or not call or call.end or not body:
+        if url.path not in ("/api/peek", "/api/hear") or not call or call.end:
             return self.send(400, {"error": "this call is over"})
+        if not body:
+            return self.send(400, {"error": "no sound reached me, check the microphone"})
         if url.path == "/api/peek":
             try:
                 return self.send(200, peek(call, body))
             except Exception:  # noqa: BLE001 - half a sound can be unreadable, the next one comes in a second
                 return self.send(200, {})
-        if not call.lock.acquire(blocking=False):
+        self.stream(call, lambda tell: [tell(step) for step in turn(call, body)])
+
+    def number(self, what: str, q: dict, body: bytes):
+        if what == "new":
+            g = number.Game(number.new_number())
+            games[g.id] = g
+            for old in list(games)[:-20]:
+                games.pop(old, None)
+            return self.send(200, {"round": g.id, "number": g.truth, "say": g.last})
+        g = games.get(q.get("round"))
+        if what == "misread" and g and g.end == "saved" and g.number != g.truth and g.misread is None and q.get("yes") in ("0", "1"):
+            g.misread = q["yes"] == "1"
+            number.misread(g.id, g.misread)
+            return self.send(200, number.results())
+        if what not in ("peek", "hear") or not g or g.end:
+            return self.send(400, {"error": "this round is over"})
+        if not body:
+            return self.send(400, {"error": "no sound reached me, check the microphone"})
+        if what == "peek":
+            try:
+                return self.send(200, number.peek(to_phone(body), use))
+            except Exception:  # noqa: BLE001 - half a sound can be unreadable, the next one comes in a second
+                return self.send(200, {})
+        self.stream(g, lambda tell: number.turn(g, to_phone(body), use, tell))
+
+    def stream(self, game, play):
+        """One answer: each step goes to the page as soon as it is known. A second answer at the same time is refused."""
+        if not game.lock.acquire(blocking=False):
             return self.send(409, {"error": "still thinking about the last answer"})
+
+        def tell(step):
+            self.wfile.write((json.dumps(step, ensure_ascii=False) + "\n").encode())
+            self.wfile.flush()
         try:
+            if game.end:  # it ended while this one was waiting
+                return self.send(400, {"error": "it is over"})
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            for step in turn(call, body):
-                self.wfile.write((json.dumps(step, ensure_ascii=False) + "\n").encode())
-                self.wfile.flush()
+            play(tell)
         except ConnectionError:
             pass  # the page was closed
-        except Exception as e:  # noqa: BLE001 - the page shows it, the payment is still held
+        except Exception as e:  # noqa: BLE001 - the page shows it: the payment is still held, no number is saved
             print(type(e).__name__, e, flush=True)
-            self.wfile.write((json.dumps({"step": "error", "error": "the sound could not be read" if isinstance(e, subprocess.SubprocessError) else str(e)[:200]}) + "\n").encode())
+            tell({"step": "error", "error": "the sound could not be read" if isinstance(e, subprocess.SubprocessError) else str(e)[:200]})
         finally:
-            call.lock.release()
+            game.lock.release()
 
 
 def check():
@@ -487,8 +532,8 @@ def check():
 def main():
     import sirocco_modal
     from yaqin_brain import Brain
-    missing = [k for k in SAY if not (CLIPS / f"{k}.mp3").exists()]
-    assert not missing, f"no clip for {missing}: run yaqin_voice.py make call"
+    missing = [k for k in LINES if not (CLIPS / f"{k}.mp3").exists()]
+    assert not missing, f"no clip for {missing}: run yaqin_voice.py make call, then make numbers"
     ThreadingHTTPServer.allow_reuse_address = False  # else Windows lets a second copy start, with two more GPUs
     try:
         server, six = ThreadingHTTPServer(("127.0.0.1", PORT), Page), Six(("::1", PORT), Page)
@@ -507,6 +552,7 @@ def main():
 
 if __name__ == "__main__":
     check()
+    number.check()
     if sys.argv[1:] == ["check"]:
         print("ok")
     else:

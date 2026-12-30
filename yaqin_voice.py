@@ -69,9 +69,20 @@ CALL = {
     "ask_other": "سمح ليا، كنعاون غير فهاد العملية.",
 }
 NUMBERS = {
-    **{f"{i:02d}": group(f"{i:02d}") + "." for i in range(100)},
+    **{f"{i:02d}": group(f"{i:02d}").replace("ربعة و ", "ربعا و").replace(" و ربعين", " وربعين").replace("صفر ربعة", "صفر ربعا") + "." for i in range(100)},  # written the usual way, it said "رابعة" (fourth) in 04, 24, 34..., and Sirocco misheard 42 and 48
     "wla": "ولا", "hada_huwa": "واش هادا هو؟", "3awd": "عاود ليا الرقم عافاك.", "sjjelt": "صافي، سجلت الرقم.",
     "ma_sme3tch": "سمح ليا، ما سمعتش مزيان.", "ma_sme3t_walo": "ما سمعت والو.", "yallah": "يالله، قرا الرقم.",
+    # the answers of the number challenge
+    "num_who": "أنا يقين. كنسمع الأرقام بالدارجة، وكنتأكد منهم.",
+    "num_robot": "إيه، أنا مساعد آلي.",
+    "num_why": "هادي غير لعبة. كتقرا ليا الرقم، وأنا كنحاول نكتبو بلا غلط.",
+    "num_bank": "لا، ماشي بنك. هادي غير تجربة.",
+    "num_real": "لا، هاد الرقم مخترع. عمرك ما تعطيني شي رقم ديال بصح.",
+    "num_what": "قرا ليا الرقم لي كيبان ليك، جوج بجوج.",
+    "num_hello": "لاباس، الله يبارك فيك.",
+    "num_thanks": "بلا جميل.",
+    "num_stop": "واخا، نوقفو هنا. بسلامة.",
+    "num_other": "سمح ليا، كنعرف غير هاد الرقم.",
 }
 LINES = {**CALL, **NUMBERS}
 
@@ -133,7 +144,7 @@ def check():
     import re
     import tempfile
     from unittest.mock import patch
-    assert len(CALL) == 48 and len(NUMBERS) == 107 and len(LINES) == 155
+    assert len(CALL) == 48 and len(NUMBERS) == 117 and len(LINES) == 165
     assert not any(re.search(r"[0-9a-zA-Z]", t) for t in LINES.values())  # numbers in words, so they are said in Darija
     mine, sent = CLIPS, []
     with tempfile.TemporaryDirectory() as tmp:
