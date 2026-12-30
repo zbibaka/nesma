@@ -2,7 +2,7 @@
 
 **Sirocco hears. Nesma turns what it heard into a number you can check.**
 
-[Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda) · [Yaqin, the training sentences](https://huggingface.co/datasets/zbibaka/yaqin)
+[**Yaqin: try it and see how it works**](https://zbibaka.github.io/nesma/) · [Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda) · [Yaqin, the training sentences](https://huggingface.co/datasets/zbibaka/yaqin)
 
 | 58 real recordings, 6 speakers, simulated phone sound | Whole number right |
 |---|---|
@@ -249,7 +249,10 @@ least 70% sure, and for an answer that could release money there must be no soun
 Here, mixing up *who* told the customer to pay counts as understood: the payment is held either way (that is why 33 of 40 becomes 35). The limits were set on the robot voices and on real DODa clips,
 so only the real-voice rows are a test. It can't catch a sentence that Sirocco hears wrong the same way every time.
 
-**The call** (`yaqin_call.py`, runs on your computer, the models on Modal). Yaqin calls about an invented payment, you answer out loud, and the page shows its head live: the words it hears, what it
+**The website**, https://zbibaka.github.io/nesma/ : the explanation with graphs (`index.html`) and both games. The pages are on GitHub Pages. `yaqin_web.py` is the server behind them on Modal: the same programs as below,
+Sirocco and the small models on one L4 that sleeps after 5 minutes. Only the website may call it, it saves only the result of a round or a call, and it stops waking after 3 hours a day or 30 a month.
+
+**The call** (`yaqin_call.py`, on the website or on your computer with the models on Modal). Yaqin calls about an invented payment, you answer out loud, and the page shows its head live: the words it hears, what it
 thinks you mean with a % for each meaning (already while you speak), the 4 checks, and the rule that decides. The payment is on hold from the start. One path lets it through: "it was me", then "nobody
 told me to". The model only understands: it can't write a sentence or touch the payment, and Yaqin only plays clips made and checked beforehand (AI voice, ElevenLabs, `yaqin_voice.py`; not in this repo).
 It thinks for about 2.5 seconds. Only the result of a call is kept, never the voice or the sentences.
@@ -271,7 +274,7 @@ not of this one, and it can't release a payment.
 There is no real voice in this test yet. The step also has a price on ordinary answers: more of them get an answer to a question nobody asked ("with the question step too" in the table before). The objection was added after seeing the scores: it makes Yaqin repeat itself to 2 or 3 more honest answers out of 66, and it stops sentences such as
 "the branch manager asked me to do it" from counting as "it was me".
 
-**The number challenge** (`yaqin_number.py`, same page and same server, `/number`). The page shows an invented 16-digit number and you read it out loud, as messily as you like. The goal: make Yaqin save a wrong one.
+**The number challenge** (`yaqin_number.py`, same server as the call). The page shows an invented 16-digit number and you read it out loud, as messily as you like. The goal: make Yaqin save a wrong one.
 Next to it an ordinary bot, with the same Sirocco and the same Number Fixer, saves whatever has 16 digits.
 - **The key.** The last 2 digits are chosen so that the whole number divides by 97. One wrong digit always breaks that, so Yaqin saves only a number whose key fits. About 1 random wrong number in 97 still fits.
 - **The doubt.** When the key doesn't fit, it compares 3 copies of the sound at other speeds and Sirocco's 5 guesses. If one repair fits, it asks: "79 or 76?", or reads the whole number back. It never saves its own repair without asking.

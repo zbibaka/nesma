@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Make Yaqin save a wrong number</title>
-<link rel="stylesheet" href="/yaqin.css">
+<link rel="stylesheet" href="yaqin.css">
 <style>
 .ar{unicode-bidi:plaintext}  /* a sentence with only digits is read from left to right */
 .num16{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;font:500 clamp(17px,2vw,24px)/1 var(--mono);font-variant-numeric:tabular-nums;text-align:center;direction:ltr}
@@ -23,7 +23,7 @@
 </style>
 </head>
 <body>
-<nav><div class="wrap"><a class="brand" href="#top"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="/">The scam call</a><a href="#play">Play</a><a href="#attack">Ways to attack it</a><a href="#how">How it thinks</a><a href="#scores">Scores</a><a href="#limits">Limits</a><span id="awake" role="status">Checking if Yaqin is awake...</span></div></nav>
+<nav><div class="wrap"><a class="brand" href="./"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="./">What is this?</a><a href="yaqin_call.html">The scam call</a><a href="#play">Play</a><a href="#attack">Ways to attack it</a><a href="#how">How it thinks</a><a href="#scores">Scores</a><a href="#limits">Limits</a><span id="awake" role="status">Checking if Yaqin is awake...</span></div></nav>
 
 <header class="wrap hero" id="top">
   <div><h1>Try to make it save a wrong number</h1>
@@ -47,7 +47,7 @@
         <h3>Your job</h3>
         <p style="margin:8px 0 14px">A number appears. Read it in Darija, two digits at a time or however you like, and try to get it saved wrong. Mumble, turn on the TV, change your mind in the middle.</p>
         <button class="main" id="start" disabled>Start a round</button>
-        <p class="soft" style="margin-top:10px">Your voice goes to a rented graphics card, becomes text, and is then dropped. Only digits and the result are kept. Never read a real card or account number.</p>
+        <p class="soft" style="margin-top:10px">Your voice goes to a rented graphics card, becomes text, and is then dropped. This website keeps only the result of the round. Never read a real card or account number.</p>
       </div>
       <div id="during" hidden>
         <div class="soft">Read this number:</div><div class="num16" id="screen"></div>
@@ -94,7 +94,7 @@
   <h2>Scores</h2><p class="lead">Yaqin's defeats are counted here too.</p>
   <div class="two">
     <div class="card" id="cards"><h3>On recordings we already had</h3><p class="soft">Both bots on the same 129 recorded numbers, first answer only. Those recordings had no key, so we gave each one the key it would have had. The 102 older ones also helped us tune the hearing, so this is not a fresh test.</p></div>
-    <div class="card"><h3>Your rounds</h3><p class="soft" id="version"></p><div id="rounds"></div></div>
+    <div class="card"><h3>Rounds played</h3><p class="soft" id="version"></p><div id="rounds"></div></div>
   </div>
   <div class="card" style="margin-top:16px"><h3>Last rounds</h3><div class="scroll" id="last"></div></div>
 </section>
@@ -111,7 +111,7 @@
   </table></div>
 </section>
 <footer><div class="wrap">Yaqin means "certainty". A student project, not linked to any bank or AI company. The numbers are invented and can't be bank cards. AI voice, ElevenLabs.</div></footer>
-<script src="/yaqin.js"></script>
+<script src="yaqin.js"></script>
 <script>
 let W=null,game=null,truth="",stream=null,round=0,player=new Audio(),skip=null,used=0;
 const pairs=d=>d.match(/..?/g)||[], left=d=>d.length==16?Number(BigInt(d)%97n):null;
@@ -160,12 +160,12 @@ function bubble(who,ar){const b=el("div","say "+who);b.append(el("div","ar",ar))
 async function speak(ids,me){  // "Cut in" stops the voice and opens the microphone
   let cut=false;bubble("",ids.map(i=>W.say[i].replace(/\.$/,"")).join(ids.length>3?"، ":" "));$("now").textContent="Yaqin is speaking";$("done").textContent="Cut in";$("done").disabled=false;
   for(const id of ids){if(me!=round||cut)break;
-    player.src="/clip/"+id+".mp3";
+    player.src=API+"/clip/"+id+".mp3";
     await new Promise(ok=>{skip=()=>{cut=true;player.pause();ok()};const read=()=>setTimeout(ok,1200);player.onended=ok;player.onpause=()=>{if(me!=round)ok()};player.onerror=read;player.play().catch(read)})}  // no sound: the text stays on the screen
   skip=null}
 async function record(me){
   let over=false,first=true;$("mic").className="on";$("now").textContent="Your turn, speak now";$("done").textContent="I finished speaking";work(1);tag(1,"listening",true);
-  const sound=await capture(stream,()=>me==round,async part=>{const r=await(await fetch("/api/number/peek?round="+game,{method:"POST",body:part})).json();
+  const sound=await capture(stream,()=>me==round,async part=>{const r=await(await fetch(API+"/api/number/peek?round="+game,{method:"POST",body:part})).json();
     if(!over&&me==round&&r.text!=null){if(first)clear();first=false;tag(1,"listening",true);$("heard").className="ar live";$("heard").textContent=r.text;digits(r.digits);$("m-listens").textContent=1}},2.2,29);  // longer pauses: people breathe between pairs
   over=true;if(first)clear();$("mic").className="";$("done").disabled=true;$("now").textContent="Yaqin is thinking";tag(1,"writing down everything",true);return sound}
 async function start(){
@@ -173,13 +173,13 @@ async function start(){
   const me=++round;$("msg").textContent="";$("start").disabled=true;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$("msg").textContent="Yaqin needs the microphone. Allow it in the browser, then try again.";ready();return}
   try{
-    const n=await(await fetch("/api/number/new",{method:"POST"})).json();game=n.round;truth=n.number;
+    const n=await(await fetch(API+"/api/number/new",{method:"POST"})).json();game=n.round;truth=n.number;
     $("before").hidden=true;$("during").hidden=false;$("end").hidden=$("blame").hidden=$("again").hidden=true;$("mic").hidden=false;$("talk").replaceChildren();show($("screen"),truth);$("m-asked").textContent="0 of 3";
     for(const b of["bot","yaq"]){show($(b+"-n"),"");$(b+"-s").textContent="Listening"}
     clear();await speak(n.say,me);
     for(let errors=0;me==round;){
       const sound=await record(me);if(me!=round)return;
-      let s;try{s=await steps("/api/number/hear?round="+game,sound,()=>me==round,s=>({heard,listens,thought,decided})[s.step](s))}catch(e){if(++errors>2)throw e;$("msg").textContent="Something failed ("+e.message+"). Nothing is saved. Say it again.";continue}
+      let s;try{s=await steps(API+"/api/number/hear?round="+game,sound,()=>me==round,s=>({heard,listens,thought,decided})[s.step](s))}catch(e){if(++errors>2)throw e;$("msg").textContent="Something failed ("+e.message+"). Nothing is saved. Say it again.";continue}
       if(!s)return;$("msg").textContent="";await speak(s.say,me);if(me!=round)return;
       if(s.end){finish(s);return}}
   }catch(e){if(me==round){$("msg").textContent="The round stopped: "+e.message+". Nothing is saved.";$("mic").hidden=true;$("again").hidden=false}}
@@ -191,14 +191,15 @@ function finish(s){
   results()}
 function back(){round++;player.pause();if(skip)skip();if(stream)stream.getTracks().forEach(t=>t.stop());work(0);$("during").hidden=true;$("before").hidden=false;$("msg").textContent="";ready()}
 $("start").onclick=start;$("again").onclick=back;$("leave").onclick=back;$("done").onclick=()=>{if(skip)skip();else if(stopTalk)stopTalk()};
-for(const b of $("blame").querySelectorAll("button"))b.onclick=async()=>{$("blame").hidden=true;await fetch(`/api/number/misread?round=${game}&yes=${b.dataset.yes}`,{method:"POST"});results()};
+for(const b of $("blame").querySelectorAll("button"))b.onclick=async()=>{$("blame").hidden=true;await fetch(API+`/api/number/misread?round=${game}&yes=${b.dataset.yes}`,{method:"POST"});results()};
 
 // ---- the scores ----
 const LABELS=["right","saved nothing, or asked","wrong number saved"];
 async function results(){
-  const r=await(await fetch("/api/number/results")).json(),t=el("table"),h=el("tr");
+  const r=await(await fetch(API+"/api/number/results")).json(),t=el("table"),h=el("tr");
   $("version").textContent=`Version ${r.version} of the rules. A new version starts from zero.`;
   if(!r.rounds){$("rounds").replaceChildren(el("p","soft","No round yet."));$("last").replaceChildren(el("p","soft","Each finished round appears here, the defeats too."));return}
+  $("last").closest(".card").hidden=!r.last.length;  // the website never keeps what was read
   $("rounds").replaceChildren(split("Ordinary bot","rounds",[r.bot_right,r.bot_none,r.bot_wrong],["right","saved nothing","wrong number saved"]),split("Yaqin","rounds",[r.right,r.none,r.wrong],["right","saved nothing","wrong number saved"]),
     el("p","soft",`Yaqin asked at least one question in ${r.asked} of ${r.rounds} rounds.`+(r.wrong?` Of its ${r.wrong} defeats, ${r.wrong_silent} came without a question, and the player said they had misread ${r.misread}.`:"")));
   for(const x of["On the screen","Ordinary bot","Yaqin","Questions","Seconds"])h.append(el("th","",x));t.append(h);
@@ -213,7 +214,7 @@ function cards(c){
     el("p","soft",`Yaqin's ${asks+sum("repeat")}: ${asks} questions about a pair or the whole number, ${sum("repeat")} "please repeat". ${c.newer.all} of the numbers were recorded after the rule was fixed: ordinary bot ${c.newer["bot wrong"]||0} wrong, Yaqin ${c.newer["saved wrong"]||0}.`))}
 for(const[a,ar,en,b]of[["Correct yourself","41 07 76... لا، ماشي 76، 79","no, not 76, 79","Change only that pair, then check the key"],["Start again in the middle","عاود من اللول","again, from the start","Forget everything before it"],["Mumble, or turn on the TV","","","Notice that the key fails, listen again, and ask"],["Say yes to a wrong pair","76","when it asks 76 or 79","Refuse it: the key doesn't fit"],["Talk about something else","علاش بغيتي الرقم؟","why do you want the number?","Answer you, then ask for the number again"],["Read too few digits","","","Say it doesn't have 16, and ask again"]]){const r=el("tr"),d=el("td");if(ar)d.append(el("div","ar",ar));if(en)d.append(el("div","soft",en));r.append(el("td","",a),d,el("td","",b));$("attacks").append(r)}
 for(const b of["bot","yaq"]){show($(b+"-n"),"");$(b+"-s").textContent="Waiting for a round"}
-fetch("/api/number/words").then(r=>r.json()).then(w=>{W=w;clear();cards(w.about.cards);status();results()});
+fetch("yaqin_data.json").then(r=>r.json()).then(d=>{W=d.number;clear();cards(W.about.cards);status();results()});
 </script>
 </body>
 </html>

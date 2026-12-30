@@ -1,8 +1,9 @@
 """The scam call: Yaqin calls about a strange payment, you answer out loud in Darija, and the page shows what goes on in its head.
 
     python -X utf8 build/yaqin_call.py            # then open http://localhost:8713   (Ctrl+C stops it and the 2 GPUs)
-                                                  # the number challenge (yaqin_number.py) is at http://localhost:8713/number
+                                                  # both games and the explanations: index.html, yaqin_call.html, yaqin_number.html
     python -X utf8 build/yaqin_call.py check      # self-check, no GPU
+    python -X utf8 build/yaqin_call.py data       # writes yaqin_data.json, which the website reads (yaqin_web.py)
 
 Sirocco hears, the small model says what was meant, yaqin_listen.py decides if that can be trusted, and the rules below choose what happens.
 The model never writes a sentence and never touches the payment: Yaqin can only play the clips of yaqin_voice.py.
@@ -33,6 +34,7 @@ from yaqin_voice import CALL as SAY, CLIPS, LINES, NUMBERS, PAY
 
 HERE, PORT, IDLE, MAX_BODY = Path(__file__).parent, 8713, 600, 3_000_000
 LOG = HERE / "out" / "yaqin" / "calls.jsonl"
+SITE = None  # on the internet (yaqin_web.py): the only website that may call this
 PLACE = {"pay_1": "online shop, at night", "pay_2": "cash machine in another city", "pay_3": "transfer to a new person",
          "pay_4": "phone top-up", "pay_5": "hotel abroad", "pay_6": "shop"}  # the same words as in training
 ENGLISH = {
@@ -304,6 +306,14 @@ def about() -> dict:
             "voice": [27, 12, 1], "robots": [808, 272, 76, 4]}  # these two: yaqin_listen_test.py score voice / robots, 2026-12-29
 
 
+def data() -> dict:
+    """Everything the pages show that doesn't change. On the website it is a file."""
+    return {"call": {"say": {k: [t, ENGLISH[k]] for k, t in SAY.items()}, "means": MEANS, "acts": {m: a for m, (_, a) in MOMENTS.items()}, "questions": QUESTIONS, "asked": ASKED,
+                     "answers": {"who": "call_hello", "prove": "call_prove", "what": "pay_1", "lost": "call_stopped"} | ANSWER, "sure": SURE, "sure_ask": SURE_ASK, "release": sorted(RELEASE),
+                     "payments": {k: [n, PLACE[k]] for k, (n, _) in PAY.items()}},
+            "number": {"say": {**NUMBERS, "ask_record": SAY["ask_record"]}, "about": number.about()}, "about": about()}
+
+
 # ---- the page ----
 
 calls, games = {}, {}
@@ -330,7 +340,7 @@ def try_wake(name: str, jobs: list[tuple]):
         print(name, "did not start:", type(e).__name__, e, flush=True)
 
 
-PAGES = {"/": ("yaqin_call.html", "text/html"), "/number": ("yaqin_number.html", "text/html"), "/yaqin.css": ("yaqin.css", "text/css"), "/yaqin.js": ("yaqin.js", "text/javascript")}
+PAGES = {"/": ("index.html", "text/html"), "/yaqin_call.html": ("yaqin_call.html", "text/html"), "/yaqin_number.html": ("yaqin_number.html", "text/html"), "/yaqin.css": ("yaqin.css", "text/css"), "/yaqin.js": ("yaqin.js", "text/javascript")}
 
 
 class Six(ThreadingHTTPServer):  # "localhost" is tried here first on Windows; with nobody there, each request waits
@@ -347,10 +357,14 @@ class Page(BaseHTTPRequestHandler):
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if SITE:
+            self.send_header("Access-Control-Allow-Origin", SITE)
         self.end_headers()
         self.wfile.write(body)
 
     def allowed(self) -> bool:  # no other website may use the GPUs
+        if SITE:  # a sound asked by <audio> says nothing about its page
+            return self.headers.get("Origin") == SITE or self.command == "GET" and self.headers.get("Origin") is None
         hosts = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
         return self.headers.get("Host") in hosts and self.headers.get("Origin") in {None, *(f"http://{h}" for h in hosts)}
 
@@ -358,22 +372,17 @@ class Page(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send(403, {"error": "local use only"})
         clip = re.fullmatch(r"/clip/([a-z0-9_]+)\.mp3", self.path)
-        if self.path in PAGES:
+        if self.path in PAGES and not SITE:
             file, kind = PAGES[self.path]
             return self.send(200, (HERE / file).read_bytes(), kind + "; charset=utf-8")
         if clip and clip[1] in LINES and (CLIPS / f"{clip[1]}.mp3").exists():
             return self.send(200, (CLIPS / f"{clip[1]}.mp3").read_bytes(), "audio/mpeg")
-        if self.path == "/api/words":
-            return self.send(200, {"say": {k: [t, ENGLISH[k]] for k, t in SAY.items()}, "means": MEANS, "acts": {m: a for m, (_, a) in MOMENTS.items()}, "questions": QUESTIONS, "asked": ASKED, "answers": {"who": "call_hello", "prove": "call_prove", "what": "pay_1", "lost": "call_stopped"} | ANSWER, "sure": SURE, "sure_ask": SURE_ASK, "release": sorted(RELEASE),
-                                   "payments": {k: [n, PLACE[k]] for k, (n, _) in PAY.items()}})
-        if self.path == "/api/about":
-            return self.send(200, about())
+        if self.path == "/yaqin_data.json" and not SITE:
+            return self.send(200, data())
         if self.path == "/api/status":
             return self.send(200, {n: "asleep" if s == "ready" and time.time() - last[n] > IDLE else s for n, s in state.items()})
         if self.path == "/api/results":
             return self.send(200, results())
-        if self.path == "/api/number/words":
-            return self.send(200, {"say": {**NUMBERS, "ask_record": SAY["ask_record"]}, "about": number.about()})
         if self.path == "/api/number/results":
             return self.send(200, number.results())
         self.send(404, {"error": "not found"})
@@ -446,6 +455,8 @@ class Page(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
+            if SITE:
+                self.send_header("Access-Control-Allow-Origin", SITE)
             self.end_headers()
             play(tell)
         except ConnectionError:
@@ -555,5 +566,7 @@ if __name__ == "__main__":
     number.check()
     if sys.argv[1:] == ["check"]:
         print("ok")
+    elif sys.argv[1:] == ["data"]:  # for the website: run it again when a score or an answer changes
+        (HERE / "yaqin_data.json").write_text(json.dumps(data(), ensure_ascii=False), encoding="utf-8")
     else:
         main()

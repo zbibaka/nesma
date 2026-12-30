@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yaqin: a Darija phone assistant that knows when it misheard</title>
+<meta name="description" content="A student project: a Moroccan Darija phone assistant that asks again when it isn't sure what it heard.">
+<link rel="stylesheet" href="yaqin.css">
+<style>
+.go+.go{margin-left:8px;background:none;color:var(--blue)}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}.dots i{width:11px;height:11px;border-radius:50%}.dots .r{background:var(--blue)}.dots .a{background:var(--grey)}.dots .w{background:var(--bad);box-shadow:0 0 0 2px var(--bad-bg)}
+.path{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px;list-style:none;margin:0;padding:0}
+.path li{position:relative}.path li+li::before{content:"";position:absolute;left:-19px;top:50%;width:9px;height:9px;border:solid var(--soft);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.path button{width:100%;height:100%;min-height:108px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:12px;border-width:1px;border-top:5px solid var(--grey);border-radius:8px}
+.path .ours button{border-top-color:var(--blue)}.path button b{display:block;line-height:1.25}.path button[aria-pressed=true]{background:var(--blue-bg);box-shadow:inset 0 0 0 1px var(--blue)}
+.key2{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin:0 0 14px}.key2 i{display:inline-block;width:18px;height:5px;vertical-align:middle;margin-right:7px;background:var(--grey)}.key2 .o{background:var(--blue)}
+#show{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;min-height:230px}#show h3{font:500 22px/1.3 var(--serif);margin-bottom:8px}#show .ar{font-size:24px}
+.climb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:end}
+.climb>div{display:flex;flex-direction:column;justify-content:flex-end}.climb .col{height:230px;display:flex;flex-direction:column;justify-content:flex-end;border-bottom:1px solid var(--soft)}
+.climb .col b{font:500 22px/1.4 var(--serif);font-variant-numeric:lining-nums tabular-nums}.climb .col i{display:block;background:var(--grey);border-radius:4px 4px 0 0}.climb .last .col i{background:var(--blue)}
+.climb p{font-size:14px;min-height:140px;padding-top:10px;color:var(--soft)}.climb p b{display:block;color:var(--ink);line-height:1.3;margin-bottom:4px}
+.example{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}.example .soft{font-size:14px}.example .ar{text-align:left;font-size:22px}
+.after{display:grid;gap:18px}.after .bar{grid-template-columns:120px 1fr 74px}
+@media(max-width:900px){.path{grid-template-columns:minmax(0,1fr);gap:20px}.path li+li::before{left:50%;top:-14px;transform:translateX(-50%) rotate(135deg)}.path button{min-height:0;gap:4px}#show,.example{grid-template-columns:minmax(0,1fr);gap:14px}
+.climb{grid-template-columns:minmax(0,1fr)}.climb>div{display:grid;grid-template-columns:92px 1fr;gap:12px}.climb .col{height:auto;border:0;justify-content:flex-start}.climb .col i{height:8px!important;width:var(--v);border-radius:0 4px 4px 0}.climb p{min-height:0;padding-top:2px}}
+@media(max-width:600px){.go+.go{margin:10px 0 0}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="brand" href="#top"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="#path">How it works</a><a href="#training">How we trained it</a><a href="#scores">Results</a><a href="#limits">Limits</a><a href="yaqin_number.html">Number challenge</a><a href="yaqin_call.html">Scam call</a></div></nav>
+
+<header class="wrap hero" id="top">
+  <div><h1>A Darija phone assistant that knows when it misheard</h1>
+    <p class="lead">Machines that listen make mistakes, and usually don't notice. Yaqin tries to notice. When it has a doubt, it asks again instead of saving a wrong number or letting a wrong payment through.</p>
+    <a class="go" href="yaqin_number.html">Try the number challenge</a><a class="go" href="yaqin_call.html">Try the scam call</a></div>
+  <div class="card"><h3>The same 129 recorded numbers, heard by two bots</h3><p class="soft">Each dot is one number read aloud in Darija. Same ears, different reaction to doubt.</p><div id="dots"></div></div>
+</header>
+
+<section class="part wrap" id="path">
+  <h2>What happens to your voice</h2>
+  <p class="lead">Six steps, a few seconds. Press each one to see what your sentence has become.</p>
+  <div class="key2"><span><i></i>Made by others, we reuse it</span><span><i class="o"></i>Made by us</span></div>
+  <ol class="path" id="nodes"></ol>
+  <div class="card" id="show" aria-live="polite"><div id="show-t"></div><div id="show-d"></div></div>
+</section>
+
+<section class="part wrap" id="training">
+  <h2>How we trained it</h2>
+  <p class="lead">We did not train Sirocco. It is the ears: a speech model for Moroccan Darija made by ai71, and we use it as it is. We trained the part that comes after it, the one that understands and doubts.</p>
+  <div class="card"><h3>Right answers out of 289 test sentences, after each step</h3><p class="soft">The sentences were kept out of the training. Taller is better.</p><div class="climb" id="climb"></div></div>
+  <div class="example">
+    <div class="card"><h3>1. We show it an example</h3><p class="soft" style="margin:6px 0 10px">Yaqin asked: is this payment yours?</p><div class="ar" lang="ar">لا، ماشي أنا</div><p class="soft">"No, it wasn't me"</p></div>
+    <div class="card"><h3>2. It chooses from a list</h3><p style="margin-top:6px">A. It was me<br><b>B. It wasn't me</b><br>C. I don't know<br>D. Who is calling? ...</p></div>
+    <div class="card"><h3>3. We correct it</h3><p style="margin-top:6px">If it doesn't answer B, its settings are moved a little so that B becomes more likely. Then the next example, <b id="rows"></b> examples in all.</p></div>
+  </div>
+</section>
+
+<section class="part wrap" id="scores">
+  <h2>Did it work?</h2><p class="lead">Two questions matter: does it avoid the dangerous mistakes, and can we believe it when it says it's sure?</p>
+  <div class="two">
+    <div class="card"><h3>The dangerous mistakes</h3><p class="soft">Shorter bars are better.</p><div class="after" id="after"></div></div>
+    <div class="card"><h3>Is its sureness honest?</h3><p class="soft">Each point is a group of answers. On the dotted line, Yaqin is right exactly as often as it says. One setting was tuned on part of these sentences, so the match is a little flattering.</p><svg id="plot" role="img" style="display:block;width:100%;height:300px"></svg></div>
+    <div class="card" id="voices"><h3>With real sound</h3><p class="soft">Asking again is better than being wrong.</p></div>
+    <div class="card"><h3>Words you'll meet</h3><table>
+      <tr><th scope="row">Speech model</th><td>Turns sound into text. Ours is Sirocco.</td></tr>
+      <tr><th scope="row">Language model</th><td>Reads text and predicts an answer. Ours starts from Qwen3.5-2B, a small open model.</td></tr>
+      <tr><th scope="row">Fine-tuning</th><td>Teaching an existing model one precise job with examples, instead of starting from zero.</td></tr>
+      <tr><th scope="row">Calibration</th><td>Making its percentages honest: "90% sure" should be right 9 times out of 10.</td></tr></table></div>
+  </div>
+</section>
+
+<section class="part wrap" id="limits">
+  <h2>What it is, and what it isn't</h2><p class="lead">Read this before you believe the numbers.</p>
+  <div class="card scroll"><table>
+    <tr><th scope="row">The 129 numbers</th><td>A replay of recordings we already had, first answer only. The 102 older ones helped us tune the hearing, so it isn't a fresh test. The recordings had no key, so each one got the key it would have had.</td></tr>
+    <tr><th scope="row">The test sentences</th><td>Written by AI. Some of them helped choose the final version. One real voice has tested the call, with 40 sentences.</td></tr>
+    <tr><th scope="row">The ordinary bot</th><td>We built it: the same ears without the doubt. It isn't anybody's product.</td></tr>
+    <tr><th scope="row">Your voice</th><td>It becomes text on a rented computer and is then dropped. This website keeps only the result of a round or a call. Still, never say a real card number or code.</td></tr>
+    <tr><th scope="row">Not real</th><td>The bank, the payments and the numbers are invented. No bank uses this.</td></tr>
+    <tr><th scope="row">Free hours</th><td>The graphics card sleeps when nobody talks, and takes a few minutes to wake. It has a limit of 3 hours a day.</td></tr>
+  </table></div>
+</section>
+<footer><div class="wrap">Yaqin means "certainty". A student project, not linked to any bank or AI company. Ears: Sirocco-ASR-v1 by ai71, CC BY-NC 4.0. AI voice, ElevenLabs. <a href="https://github.com/zbibaka/nesma">The code</a>.</div></footer>
+<script src="yaqin.js"></script>
+<script>
+const SHORT={alone:"Nobody told me",told_bank:"\"The bank\" told me",told_other:"Somebody told me",unclear:"I can't tell"};
+function bar(name,share,text,top){const r=el("div","bar"+(top?" top":"")),t=el("div","track"),i=el("i");i.style.width=pct(share);t.append(i);r.append(el("span","",name),t,el("span","pct",text));return r}
+
+function draw(D){
+  const A=D.about,c=D.number.about.cards,sum=k=>(c.older[k]||0)+(c.newer[k]||0),asks=sum("asks, right offered")+sum("asks, right not offered");
+  // the two bots
+  for(const[name,right,ask,wrong]of[["An ordinary bot",sum("bot right"),sum("bot repeat"),sum("bot wrong")],["Yaqin",sum("saved right"),asks+sum("repeat"),sum("saved wrong")]]){
+    const d=el("div","test"),g=el("div","dots"),l=el("div","legend");g.setAttribute("aria-hidden","true");
+    for(const[k,v,t]of[["r",right,"saved right"],["a",ask,"asked again"],["w",wrong,"saved WRONG"]]){for(let i=0;i<v;i++)g.append(el("i",k));const s=el("span");s.append(el("i",k),`${v} ${t}`);l.append(s)}
+    d.append(el("b","",name),g,l);$("dots").append(d)}
+
+  // the path of a sentence
+  const r=A.replay[0],p=r.steps.at(-1),best=Object.keys(p).sort((a,b)=>p[b]-p[a]).slice(0,3),name=a=>SHORT[a]||D.call.means[a];
+  const ar=t=>{const d=el("div","ar",t);d.lang="ar";return d},wave=()=>{const s=SVG("svg",{viewBox:"0 0 400 90",width:"100%",role:"img","aria-label":"Drawing of a sound wave"});for(let i=0;i<66;i++){const h=8+70*Math.abs(Math.sin(i*.31)*Math.cos(i*.13));s.append(SVG("rect",{x:i*6,y:45-h/2,width:3.5,height:h,rx:1.5,fill:"var(--blue)"}))}return s};
+  const box=(...x)=>{const d=el("div");d.append(...x);return d},checks=list=>box(...list.map(t=>{const d=el("div","check");d.append(el("span","mark","?"),el("span","",t));return d}));
+  const STEPS=[
+    [0,"You speak","Sound","Your voice, in Darija","Yaqin has just asked: \"Who told you to pay this?\" You answer in your own words. For now it's only sound.",()=>wave()],
+    [0,"The ears: Sirocco","Text","Sirocco writes the words","A speech model for Moroccan Darija, made by ai71. It gives one text. It doesn't tell us where it may be wrong, and that is the problem we work on.",()=>box(ar(r.text),el("p","soft",`"${r.english}"`))],
+    [1,"The mind: Yaqin","Meaning, and how sure","Yaqin picks a meaning and says how sure it is","This is the model we trained. It chooses from a fixed list, so it can't invent an answer. These are its real percentages for this sentence.",()=>box(...best.map((a,i)=>bar(name(a),p[a],pct(p[a]),!i)))],
+    [1,"The doubt","Trust it, or ask again","Yaqin tries to prove itself wrong","It listens again to the same sound, slower and faster. For a number, it also checks a hidden key: the last two digits make the whole number divisible by 97. One failed check, and it asks you again.",()=>checks(["Do the 4 listens mean the same?","Is it at least 70% sure?","Is there a sound without a word?","For numbers: does the key fit?"])],
+    [1,"The rules","A decision","Plain code decides, not the AI","The model never touches the money. Only one path lets a payment through: it's yours, and nobody told you to make it. Here somebody did, so the payment stays on hold.",()=>{const d=el("div");d.id="verdict";d.className="held";d.append(el("b","","The payment stays on hold"),el("span","","Somebody told them to pay. It could be a scam."));return d}],
+    [1,"The voice","A spoken answer","Yaqin answers with a sentence made in advance","All its sentences were prepared before. It only plays one of them, so it can't say something unexpected. The voice is an AI voice from ElevenLabs.",()=>box(ar(D.call.say.warn_other[0]),el("p","soft",D.call.say.warn_other[1]))]];
+  const pick=n=>{[...$("nodes").children].forEach((l,i)=>l.firstChild.setAttribute("aria-pressed",i==n));const[,,,title,text,view]=STEPS[n];$("show-t").replaceChildren(el("h3","",`${n+1}. ${title}`),el("p","",text));$("show-d").replaceChildren(view())};
+  $("nodes").append(...STEPS.map(([ours,t,gives],i)=>{const l=el("li",ours?"ours":""),b=el("button");b.append(el("b","",t),el("span","soft",gives));b.onclick=()=>pick(i);l.append(b);return l}));pick(2);
+
+  // the training
+  const WHY={base:["Before training","A general model. It doesn't know this job yet."],sft1:["1st training","It learns the job from Darija examples."],sft2:["2nd training","More varied Darija."],v3a:["3rd training","Examples for the situations it still got wrong."],blend:["4 versions mixed","Four models trained the same way make different mistakes. Together they make fewer."],cal:["Calibrated","We make its percentages honest."]};
+  $("climb").append(...A.versions.map(([n,ok,of])=>{const d=el("div",n=="cal"?"last":""),c=el("div","col"),i=el("i"),q=el("p");i.style.height=190*ok/of+"px";i.style.setProperty("--v",pct(ok/of));c.append(el("b","",pct(ok/of)),i);c.title=`${ok} of ${of}`;q.append(el("b","",WHY[n][0]),`${ok} right. ${WHY[n][1]}`);d.append(c,q);return d}));
+  $("rows").textContent=A.rows.toLocaleString("en");
+
+  // the results
+  const[[was,all],[now]]=A.money[0],t=A.calls;
+  for(const[title,x]of[["\"It wasn't me\", understood as \"it was me\"",[["Before training",was/all,`${was} of ${all}`],["Now",now/all,`${now} of ${all}`,1]]],["Wrong numbers saved, out of 129",[["Ordinary bot",sum("bot wrong")/129,`${sum("bot wrong")} of 129`],["Yaqin",sum("saved wrong")/129,`${sum("saved wrong")} of 129`,1]]]]){const d=el("div");d.append(el("b","",title),...x.map(y=>bar(...y)));$("after").append(d)}
+  $("after").append(el("p","soft",`Overall it understands ${t[0]} of ${t[1]} call replies in the written test.`));
+  $("voices").append(split("A real voice","answers, one speaker",A.voice),split("Robot voices","answers, most with people talking behind",A.robots.slice(0,3)),el("p","soft",`${A.robots[3]} of the ${A.robots[2]} wrong ones could have helped release a payment.`));
+  plot(A.sureness);addEventListener("resize",()=>plot(A.sureness))}
+fetch("yaqin_data.json").then(r=>r.json()).then(draw);
+</script>
+</body>
+</html>

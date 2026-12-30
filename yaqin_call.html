@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside Yaqin</title>
-<link rel="stylesheet" href="/yaqin.css">
+<link rel="stylesheet" href="yaqin.css">
 </head>
 <body>
-<nav><div class="wrap"><a class="brand" href="#top"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="/number">Number challenge</a><a href="#call">Call it</a><a href="#how">How it thinks</a><a href="#asks">Questions</a><a href="#scores">Scores</a><a href="#card">Limits</a><span id="awake" role="status">Checking if Yaqin is awake...</span></div></nav>
+<nav><div class="wrap"><a class="brand" href="./"><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 4h16v16H4z" transform="rotate(45 12 12)"/></svg>Yaqin</a><a href="./">What is this?</a><a href="yaqin_number.html">Number challenge</a><a href="#call">Call it</a><a href="#how">How it thinks</a><a href="#asks">Questions</a><a href="#scores">Scores</a><a href="#card">Limits</a><span id="awake" role="status">Checking if Yaqin is awake...</span></div></nav>
 
 <header class="wrap hero" id="top">
   <div><h1>A small model that knows when it isn't sure</h1>
     <p class="lead">Yaqin calls you about a strange payment, listens to your Darija, and tells you how sure it is of what you meant. If it has a doubt, it asks again, and the money doesn't move.</p>
     <a class="go" href="#call">Take the call</a></div>
-  <div class="card" id="replay" aria-label="Replay of Yaqin reading a test sentence">
+  <div class="card" id="replay" aria-label="Replay of Yaqin reading an example sentence">
     <div class="asked"><span id="r-q"></span><span class="n" id="r-n"></span></div>
     <div class="words" id="r-words" lang="ar"></div><div class="soft" id="r-en"></div>
     <svg class="trace" id="r-trace" role="img"></svg>
     <div class="big"><strong id="r-sure"></strong><span id="r-guess"></span></div>
-    <div class="controls"><button id="r-play">Pause</button><select id="r-pick" aria-label="Test sentence"></select></div>
-    <p class="soft" style="margin-top:12px">Yaqin's real percentages after each word, on sentences from our written tests. Move over the words to go back in its mind.</p></div>
+    <div class="controls"><button id="r-play">Pause</button><select id="r-pick" aria-label="Example sentence"></select></div>
+    <p class="soft" style="margin-top:12px">Yaqin's real percentages after each word, on example sentences written for this page. Move over the words to go back in its mind.</p></div>
 </header>
 <div class="wrap"><div class="facts" id="facts"></div></div>
 
@@ -85,7 +85,7 @@
     <div class="card" id="sounds"><h3>With real sound</h3><p class="soft">When it isn't sure, it asks again. Asking again is better than being wrong.</p></div>
     <div class="card"><h3>Mistakes that could cost money</h3><p class="soft">On the same written sentences. Lower is better.</p><div class="scroll"><table id="money"></table></div><p class="soft" id="money-note" style="margin-top:8px"></p></div>
   </div>
-  <div class="card" style="margin-top:16px"><h3>All your calls</h3><p class="soft">Only results are kept: no voice, no sentences.</p><div class="scroll" id="results"></div></div>
+  <div class="card" style="margin-top:16px"><h3>All calls so far</h3><p class="soft">Only results are kept: no voice, no sentences.</p><div class="scroll" id="results"></div></div>
 </section>
 
 <section class="part wrap" id="card">
@@ -100,7 +100,7 @@
   </table></div>
 </section>
 <footer><div class="wrap">Yaqin means "certainty". A student project, not linked to any bank or AI company. A real bank never asks for your code.</div></footer>
-<script src="/yaqin.js"></script>
+<script src="yaqin.js"></script>
 <script>
 let W=null, call=null, at="yours", player=new Audio(), stream=null, round=0;
 const QUESTION={yours:"Is it yours?",told:"Who told you to pay?",block:"Block the card?"};
@@ -149,17 +149,17 @@ function remember(asked,thought,sure,act){const r=el("tr");r.append(el("td","",Q
 function bubble(who,ar,en){const b=el("div","say "+who);b.append(el("div","ar",ar));if(en)b.append(el("div","soft",en));$("talk").append(b);$("talk").scrollTop=1e6}
 async function speak(ids,me){
   for(const id of ids){if(me!=round)return;$("now").textContent="Yaqin is speaking";bubble("",...W.say[id]);
-    player.src="/clip/"+id+".mp3";
+    player.src=API+"/clip/"+id+".mp3";
     await new Promise(ok=>{const read=()=>me!=round?ok():setTimeout(ok,2500);player.onended=ok;player.onpause=()=>{if(me!=round)ok()};player.onerror=read;player.play().catch(read)});  // no sound: the text stays on the screen, the call goes on
     await wait(120)}}
 async function record(me){  // while you speak, Yaqin already thinks out loud
   let over=false;$("mic").className="on";$("now").textContent="Your turn, speak now";$("done").disabled=false;work(1);$("t1").textContent="listening";$("t1").className="tag live";
-  const sound=await capture(stream,()=>me==round,async part=>{const r=await(await fetch("/api/peek?call="+call,{method:"POST",body:part})).json();
+  const sound=await capture(stream,()=>me==round,async part=>{const r=await(await fetch(API+"/api/peek?call="+call,{method:"POST",body:part})).json();
       if(!over&&me==round&&r.text!=null){$("heard").className="ar live";$("heard").textContent=r.code?"(a code, hidden)":r.text;think(r.p);$("t2").textContent="live, you're still speaking";$("t2").className="tag live";reads(1);if(!r.code)moving(r.p,r.text)}});
   over=true;$("done").disabled=true;$("mic").className="";return sound}
 async function send(sound,me){
   const asked=at;let thought=null,sure=null;$("now").textContent="Yaqin is thinking";work(1);$("t1").textContent="writing down the whole sentence";
-  return steps("/api/hear?call="+call,sound,()=>me==round,s=>{
+  return steps(API+"/api/hear?call="+call,sound,()=>me==round,s=>{
       if(s.step=="heard"){const t=s.code?"(a code, hidden)":s.text||"(nothing)";$("heard").className="ar";$("heard").textContent=t;$("t1").className="tag";$("t1").textContent=`${s.confidence==null?"":pct(s.confidence)+" sure of the words, "}${s.seconds.toFixed(1)} s`;bubble("me",t);if(s.code)think([]);work(2);$("t2").textContent=s.code?"a code: I don't even think about it":"thinking"}
       if(s.step=="thought"){think(s.p);$("t2").className="tag";$("t2").textContent=s.seconds.toFixed(2)+" s";reads(1);moving(s.p,$("heard").textContent);work(3);$("t3").textContent="listening 3 more times"}
       if(s.step=="checked"){checked(s);thought=s.act;sure=s.sure;$("t3").textContent=s.seconds.toFixed(1)+" s";reads(3);work(4)}
@@ -170,7 +170,7 @@ async function start(){
   const me=++round;$("msg").textContent="";$("answer").disabled=true;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$("msg").textContent="Yaqin needs the microphone. Allow it in the browser, then try again.";$("answer").disabled=false;return}
   try{
-    const story=document.querySelector("[name=story]:checked").value,n=await(await fetch("/api/new?story="+story,{method:"POST"})).json();
+    const story=document.querySelector("[name=story]:checked").value,n=await(await fetch(API+"/api/new?story="+story,{method:"POST"})).json();
     call=n.call;at="yours";path=[];$("before").hidden=true;$("during").hidden=false;$("end").hidden=$("again").hidden=true;$("mic").hidden=false;$("talk").replaceChildren();$("memory").tBodies[0].replaceChildren();$("memory").hidden=true;
     $("amount").textContent=W.payments[n.payment][0].toLocaleString("en")+" dh";$("where").textContent=W.payments[n.payment][1];$("pill").className="pill";$("pill").textContent="On hold";
     clear();map("yours",[]);await speak(n.say,me);
@@ -195,7 +195,7 @@ $("answer").onclick=start;$("done").onclick=()=>stopTalk&&stopTalk();$("again").
 
 // ---- results ----
 async function results(){
-  const r=await(await fetch("/api/results")).json(),t=el("table"),h=el("tr"),box=$("results"),n=r.stories;
+  const r=await(await fetch(API+"/api/results")).json(),t=el("table"),h=el("tr"),box=$("results"),n=r.stories;
   if(!r.last.length){box.replaceChildren(el("p","soft","No finished call yet. Each one is counted here, the failures too."));return}
   for(const x of["You played","Calls","Yaqin was right","What right means"])h.append(el("th","",x));t.append(h);
   for(const[k,name,good]of[["mine","You made the payment","It went through"],["thief","A thief","It was stopped"],["scammed","Convinced by a scammer","It was held"]]){const x=el("tr");x.append(el("td","",name),el("td","n",n[k].calls),el("td","n",n[k].calls?`${n[k].right} of ${n[k].calls}`:"–"),el("td","soft",good));t.append(x)}
@@ -232,11 +232,6 @@ $("r-pick").onchange=e=>{rOn=true;$("r-play").textContent="Pause";choose(+e.targ
 $("r-trace").onpointermove=e=>{const b=$("r-trace").getBoundingClientRect(),n=A.replay[rNow].steps.length,right=b.width-34,left=Math.min(150,b.width*.3);stopReplay();replay(Math.max(0,Math.min(n-1,Math.round((right-(e.clientX-b.left))/((right-left)/(n-1))))))};
 
 // ---- the scores ----
-function plot(){const svg=$("plot"),w=svg.clientWidth,h=300,l=46,b=h-40,r=w-74,t=30,x=v=>l+(v-.3)/.7*(r-l),y=v=>b-(v-.3)/.7*(b-t);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.replaceChildren();
-  for(const v of[.4,.6,.8,1])svg.append(SVG("line",{x1:l,x2:r,y1:y(v),y2:y(v)}),SVG("text",{x:l-8,y:y(v)+4,"text-anchor":"end"},pct(v)),SVG("text",{x:x(v),y:b+18,"text-anchor":v==1?"end":"middle"},pct(v)));
-  svg.append(SVG("line",{class:"ideal",x1:x(.3),y1:y(.3),x2:x(1),y2:y(1)}),SVG("text",{x:(l+r)/2,y:h-4,"text-anchor":"middle"},"how sure it said it was"),SVG("text",{x:0,y:12},"how often it was right"));
-  for(const[s,ok,n]of A.sureness){const c=SVG("circle",{cx:x(s),cy:y(ok/n),r:7});c.append(SVG("title",{},`Said ${pct(s)}, right ${ok} of ${n}`));svg.append(c,SVG("text",{class:"v",x:x(s)+13,y:y(ok/n)+5},`${ok} of ${n}`))}
-  svg.setAttribute("aria-label",A.sureness.map(([s,ok,n])=>`said ${pct(s)}, right ${ok} of ${n}`).join("; "))}
 function scores(){
   $("rows").textContent=A.rows.toLocaleString("en");
   const v=A.voice;$("facts").replaceChildren(...[["2 billion","parameters: small enough for one modest graphics card"],[A.rows.toLocaleString("en"),"Darija examples in its training"],[`${A.calls[0]} of ${A.calls[1]}`,"new call replies understood, written tests"],[`${v[0]} of ${v[0]+v[1]+v[2]}`,`understood on one real voice, ${v[1]} asked again, ${v[2]} wrong. None could release a payment`]].map(([b,t])=>{const d=el("div");d.append(el("b","",b),el("span","soft",t));return d}));
@@ -247,7 +242,7 @@ function scores(){
   const t=$("money"),h=el("tr");for(const c of["Mistake","Before training","Now"])h.append(el("th","",c));t.append(h);
   ["Said \"it wasn't me\", understood as \"it was me\"","Said \"somebody told me\", understood as \"nobody\"","Changed the wrong digits in a number"].forEach((name,i)=>{const r=el("tr");r.append(el("td","",name),...A.money[i].map(([n,of])=>el("td","n",`${n} of ${of}`)));t.append(r)});
   $("money-note").textContent=`Before training it understood only ${A.numbers_before} of the ${A.numbers[1]} number sentences, so it had few chances to change a wrong digit.`;
-  plot()}
+  plot(A.sureness)}
 
 // ---- the questions ----
 let hearing=null;
@@ -255,13 +250,12 @@ function library(){for(const[g,list]of Object.entries(W.asked)){$("library").app
   const id=W.answers[k],row=el("div","ask"),b=el("button","","▶"),d=el("div"),a=el("div","a");b.setAttribute("aria-label","Hear the answer: "+en);
   a.append(el("div","ar",W.say[id][0]),el("div","soft",W.say[id][1]));d.append(el("div","ar",ar),el("div","soft",en),a);row.append(b,d);$("library").append(row);
   const off=()=>{row.className="ask";b.textContent="▶"};
-  b.onclick=()=>{if(call)return;const same=hearing&&hearing.row==row;if(hearing){hearing.sound.pause();hearing.off();hearing=null}if(same)return;const sound=new Audio("/clip/"+id+".mp3");hearing={row,sound,off};row.className="ask on";b.textContent="■";sound.onended=sound.onerror=()=>{off();hearing=null};sound.play().catch(off)}}}}
+  b.onclick=()=>{if(call)return;const same=hearing&&hearing.row==row;if(hearing){hearing.sound.pause();hearing.off();hearing=null}if(same)return;const sound=new Audio(API+"/clip/"+id+".mp3");hearing={row,sound,off};row.className="ask on";b.textContent="■";sound.onended=sound.onerror=()=>{off();hearing=null};sound.play().catch(off)}}}}
 
-fetch("/api/words").then(r=>r.json()).then(async w=>{W=w;clear();map("",[]);status();results();library();
-  A=await(await fetch("/api/about")).json();
+fetch("yaqin_data.json").then(r=>r.json()).then(d=>{W=d.call;A=d.about;clear();map("",[]);status();results();library();
   $("r-pick").append(...A.replay.map((r,i)=>{const o=el("option","",r.english);o.value=i;return o}));if(!rOn)$("r-play").textContent="Play";
   scores();choose(0);next();
-  addEventListener("resize",()=>{replay(rStep);plot();if(liveSteps.length>1)trace($("l-trace"),liveSteps,liveSteps.length-1)})});
+  addEventListener("resize",()=>{replay(rStep);plot(A.sureness);if(liveSteps.length>1)trace($("l-trace"),liveSteps,liveSteps.length-1)})});
 </script>
 </body>
 </html>

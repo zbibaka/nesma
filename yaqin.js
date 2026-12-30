@@ -2,17 +2,18 @@
 const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}, pct=v=>Math.round(v*100)+"%", wait=ms=>new Promise(r=>setTimeout(r,ms));
 const SVG=(t,a,x)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
 const HOW={slow80:"Much slower",slow90:"Slower",fast110:"Faster"};
+const API=location.protocol=="https:"?"https://zbibaka--yaqin-web.modal.run":"";  // the website's pages are on GitHub, Yaqin is on Modal (yaqin_web.py)
 let awake=false,asleep=false,stopTalk=null;
 
 // ---- is Yaqin awake ---- (each page has its own ready(), for its button)
 async function status(){
-  try{const s=await(await fetch("/api/status")).json(),v=Object.values(s);awake=v.every(x=>x=="ready");
+  try{const s=await(await fetch(API+"/api/status")).json(),v=Object.values(s);awake=v.every(x=>x=="ready");
     asleep=!awake&&v.some(x=>x=="asleep"||x.startsWith("error"));
-    $("awake").className=awake?"ready":asleep?"":"busy";$("awake").textContent=awake?"Yaqin is awake":v.some(x=>x.startsWith("error"))?"Yaqin could not start: "+v.find(x=>x.startsWith("error")):asleep?"Yaqin is asleep, to save money":"Yaqin is waking up, 2 or 3 minutes...";
-    }catch(e){awake=asleep=false;$("awake").textContent="The program is not running"}
+    $("awake").className=awake?"ready":asleep?"":"busy";$("awake").textContent=awake?"Yaqin is awake":v.includes("error: OutOfFreeHours")?"Yaqin used its free hours. Try again tomorrow":v.some(x=>x.startsWith("error"))?"Yaqin could not start: "+v.find(x=>x.startsWith("error")):asleep?"Yaqin is asleep, to save money":"Yaqin is waking up, 2 or 3 minutes...";
+    }catch(e){awake=asleep=false;$("awake").textContent=API?"Yaqin can't be reached, trying again...":"The program is not running"}
   ready();
-  setTimeout(status,awake?8000:2500)}
-async function wakeUp(button){await fetch("/api/wake",{method:"POST"});asleep=false;ready();$("awake").textContent="Yaqin is waking up...";button.disabled=true}
+  setTimeout(()=>document.hidden?document.addEventListener("visibilitychange",status,{once:true}):status(),awake?8000:2500)}
+async function wakeUp(button){await fetch(API+"/api/wake",{method:"POST"});asleep=false;ready();$("awake").textContent="Yaqin is waking up...";button.disabled=true}
 
 // ---- the microphone ----
 function draw(levels){const c=$("wave"),g=c.getContext("2d");c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;g.fillStyle=getComputedStyle(document.body).getPropertyValue("--blue");const w=c.width/90;levels.slice(-90).forEach((d,i)=>{const h=Math.max(2,Math.min(1,(d+65)/50)*c.height);g.fillRect(i*w,(c.height-h)/2,w*.6,h)})}
@@ -40,3 +41,10 @@ async function steps(url,sound,alive,on){  // -> the last step, or null if the g
 function split(name,note,[right,ask,wrong],labels=["understood","asked again","wrong"]){const all=right+ask+wrong,d=el("div","test"),s=el("div","split"),l=el("div","legend");
   for(const[c,v,t]of[["r",right,labels[0]],["a",ask,labels[1]],["w",wrong,labels[2]]]){if(v){const i=el("i",c);i.style.flex=v;i.title=`${v} ${t}`;s.append(i)}const k=el("span");k.append(el("i",c),`${v} ${t}`);l.append(k)}
   d.append(el("b","",name+" "),el("span","soft",`${all.toLocaleString("en")} ${note}`),s,l);return d}
+
+// ---- is the sureness honest ----
+function plot(sureness){const svg=$("plot"),w=svg.clientWidth,h=300,l=46,b=h-40,r=w-74,t=30,x=v=>l+(v-.3)/.7*(r-l),y=v=>b-(v-.3)/.7*(b-t);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.replaceChildren();
+  for(const v of[.4,.6,.8,1])svg.append(SVG("line",{x1:l,x2:r,y1:y(v),y2:y(v)}),SVG("text",{x:l-8,y:y(v)+4,"text-anchor":"end"},pct(v)),SVG("text",{x:x(v),y:b+18,"text-anchor":v==1?"end":"middle"},pct(v)));
+  svg.append(SVG("line",{class:"ideal",x1:x(.3),y1:y(.3),x2:x(1),y2:y(1)}),SVG("text",{x:(l+r)/2,y:h-4,"text-anchor":"middle"},"how sure it said it was"),SVG("text",{x:0,y:12},"how often it was right"));
+  for(const[s,ok,n]of sureness){const c=SVG("circle",{cx:x(s),cy:y(ok/n),r:7});c.append(SVG("title",{},`Said ${pct(s)}, right ${ok} of ${n}`));svg.append(c,SVG("text",{class:"v",x:x(s)+13,y:y(ok/n)+5},`${ok} of ${n}`))}
+  svg.setAttribute("aria-label",sureness.map(([s,ok,n])=>`said ${pct(s)}, right ${ok} of ${n}`).join("; "))}

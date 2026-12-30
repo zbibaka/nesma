@@ -3,7 +3,7 @@
     python -X utf8 build/yaqin_number.py          # self-check, no GPU
     python -X utf8 build/yaqin_number.py replay   # the rules on the cards already recorded (needs the local out/ folder)
 
-The page is served by yaqin_call.py, at http://localhost:8713/number, so both games share the same 2 GPUs.
+The page is served by yaqin_call.py, at http://localhost:8713/yaqin_number.html, so both games share the same 2 GPUs.
 The number carries a 2-digit key: the 16 digits divide by 97. So Yaqin can tell that it misheard, and which repair is possible.
 Never bends: a number whose key doesn't fit is never saved, and a number Yaqin repaired is never saved without asking.
 The sound is not kept. out/yaqin/rounds.jsonl keeps the digits and what was decided, never a sentence.
@@ -26,6 +26,7 @@ from yaqin_listen import NO, number_move
 from yaqin_model import check_move, number_prompt
 
 LOG = Path(__file__).parent / "out" / "yaqin" / "rounds.jsonl"
+PUBLIC = False  # on the internet, what a player read is never saved or shown: it could be a real number
 VERSION, QUESTIONS, ASIDES = 1, 3, 3  # a new VERSION at each change of the rules: its score starts again from zero
 YES = {"اه", "ايه", "اييه", "نعم", "واخا", "صحيح", "هو", "هاداك"}
 WRONG = {"لا", "غلط", "غلطت", "غلطه", "سمح", "سمحي"}  # the pair just said, or the one asked about, was wrong
@@ -354,6 +355,8 @@ def keep(g: Game):
     LOG.parent.mkdir(parents=True, exist_ok=True)
     row = {"id": g.id, "version": VERSION, "truth": g.truth, "number": g.number, "end": g.end, "questions": g.questions, "bot": g.bot, "turns": g.turns, "misread": None,
            "seconds": round(time.time() - g.began), "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    if PUBLIC:
+        row |= {"turns": [], "number": g.number and (g.truth if g.number == g.truth else "wrong"), "bot": g.bot and (g.truth if g.bot == g.truth else "wrong")}
     with saving, LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -375,7 +378,7 @@ def results() -> dict:
     wrong = [r for r in all_ if r["end"] == "saved" and r["number"] != r["truth"]]
     return {"version": VERSION, "rounds": len(all_), "right": sum(r["number"] == r["truth"] for r in all_), "wrong": len(wrong), "wrong_silent": sum(not r["questions"] for r in wrong), "misread": sum(r["misread"] is True for r in wrong),
             "none": sum(r["end"] != "saved" for r in all_), "asked": sum(r["questions"] > 0 for r in all_), "bot_right": sum(r["bot"] == r["truth"] for r in all_), "bot_wrong": sum(r["bot"] not in (None, r["truth"]) for r in all_),
-            "bot_none": sum(r["bot"] is None for r in all_), "last": [{k: r[k] for k in ("truth", "number", "end", "questions", "bot", "misread", "seconds")} for r in all_[-6:][::-1]]}
+            "bot_none": sum(r["bot"] is None for r in all_), "last": [{k: r[k] for k in ("truth", "number", "end", "questions", "bot", "misread", "seconds")} for r in ([] if PUBLIC else all_[-6:][::-1])]}
 
 
 @functools.cache
