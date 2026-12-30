@@ -20,7 +20,7 @@ from sirocco_modal import REPO, REV
 from yaqin_train import QWEN, ROOT, models
 
 SITE, PORT, IDLE = "https://zbibaka.github.io", 8713, 300
-HOURS, MONTH = 3, 30
+HOURS, MONTH = 3, 28  # an hour costs about $0.83 on the GPU, and the small web server up to $7 a month
 HERE, KEEP = Path(__file__).parent, Path("/keep")
 CODE = ("darija_numbers", "number_fixer", "nesma", "listen_again", "sirocco_modal", "yaqin_model", "yaqin_listen", "yaqin_train", "yaqin_brain", "yaqin_voice", "yaqin_number", "yaqin_call")
 

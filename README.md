@@ -2,7 +2,7 @@
 
 **Sirocco hears. Nesma turns what it heard into a number you can check.**
 
-[**Yaqin: try it and see how it works**](https://zbibaka.github.io/nesma/) · [Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda) · [Yaqin, the training sentences](https://huggingface.co/datasets/zbibaka/yaqin)
+[**Yaqin: try it and see how it works**](https://zbibaka.github.io/nesma/) · [Video, benchmark and live converter](https://huggingface.co/spaces/zbibaka/nesma) · [JEDDA, the recordings](https://huggingface.co/datasets/zbibaka/jedda) · [Yaqin, the model](https://huggingface.co/zbibaka/yaqin) · [Yaqin in your browser, typed](https://huggingface.co/spaces/zbibaka/yaqin) · [Yaqin, the training sentences](https://huggingface.co/datasets/zbibaka/yaqin)
 
 | 58 real recordings, 6 speakers, simulated phone sound | Whole number right |
 |---|---|
@@ -250,7 +250,7 @@ Here, mixing up *who* told the customer to pay counts as understood: the payment
 so only the real-voice rows are a test. It can't catch a sentence that Sirocco hears wrong the same way every time.
 
 **The website**, https://zbibaka.github.io/nesma/ : the explanation with graphs (`index.html`) and both games. The pages are on GitHub Pages. `yaqin_web.py` is the server behind them on Modal: the same programs as below,
-Sirocco and the small models on one L4 that sleeps after 5 minutes. Only the website may call it, it saves only the result of a round or a call, and it stops waking after 3 hours a day or 30 a month.
+Sirocco and the small models on one L4 that sleeps after 5 minutes. Only the website may call it, it saves only the result of a round or a call, and it stops waking after 3 hours a day or 28 a month.
 
 **The call** (`yaqin_call.py`, on the website or on your computer with the models on Modal). Yaqin calls about an invented payment, you answer out loud, and the page shows its head live: the words it hears, what it
 thinks you mean with a % for each meaning (already while you speak), the 4 checks, and the rule that decides. The payment is on hold from the start. One path lets it through: "it was me", then "nobody
@@ -307,14 +307,14 @@ No real person has played yet.
 ```
 python yaqin_model.py      # what the model reads and may answer; self-check, no dependencies
 python yaqin_number.py     # self-check of the number challenge; "replay" needs the author's recordings
-python yaqin_call.py check # self-check of the call's rules; without "check" it opens the call (needs the model, not published)
+python yaqin_call.py check # self-check of the call's rules; without "check" it opens the call (needs a Modal login, and the model copied there)
 python yaqin_train.py      # self-check, needs the modal package; the steps are listed at the top of the file
 python yaqin_questions_train.py # self-check of the question training; yaqin_questions_test.py measures it, yaqin_replay.py makes the word-by-word chart of the page
 ```
 `get_data_modal.py`, `translate_modal.py` and `machi_modal.py` prepare the training data on Modal, `translate_check.py` lets a Darija speaker compare two
 translators blind, `yaqin_page.py` makes the results page,
 `yaqin_small.py` compresses the model and times it without a GPU, and `yaqin_voice_test.py` records and scores a test with a real voice.
-`yaqin_listen_test.py` makes the sounds that set the limits of `yaqin_listen.py`. Most of the training data is public: [zbibaka/yaqin](https://huggingface.co/datasets/zbibaka/yaqin), 33,317 rows, CC BY-NC 4.0. The trained weights are not published.
+`yaqin_listen_test.py` makes the sounds that set the limits of `yaqin_listen.py`. Most of the training data is public: [zbibaka/yaqin](https://huggingface.co/datasets/zbibaka/yaqin), 33,317 rows, CC BY-NC 4.0. The model is public too: [zbibaka/yaqin](https://huggingface.co/zbibaka/yaqin), CC BY-NC 4.0, and [a typed version of the call](https://huggingface.co/spaces/zbibaka/yaqin) runs it in your browser, without a server.
 
 **Licences:** this code is MIT. [Sirocco](https://huggingface.co/AI71ai/Sirocco-ASR-v1) belongs to ai71 and is CC BY-NC 4.0, so Sirocco + Nesma is for
 non-commercial use. This is an independent student project, not made or endorsed by ai71 or fihriaLab.
