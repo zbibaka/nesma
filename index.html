@@ -46,7 +46,7 @@
 
 <section class="part wrap" id="training">
   <h2>How we trained it</h2>
-  <p class="lead">We did not train Sirocco. It is the ears: a speech model for Moroccan Darija made by ai71, and we use it as it is. We trained the part that comes after it, the one that understands and doubts.</p>
+  <p class="lead">We did not train Sirocco. It is the ears: a speech model for Arabic and its dialects, Darija included, made by ai71. We use it as it is. We trained the part that comes after it, the one that understands and doubts.</p>
   <div class="card"><h3>Right answers out of 289 test sentences, after each step</h3><p class="soft">The sentences were kept out of the training. Taller is better.</p><div class="climb" id="climb"></div></div>
   <div class="example">
     <div class="card"><h3>1. We show it an example</h3><p class="soft" style="margin:6px 0 10px">Yaqin asked: is this payment yours?</p><div class="ar" lang="ar">لا، ماشي أنا</div><p class="soft">"No, it wasn't me"</p></div>
@@ -100,7 +100,7 @@ function draw(D){
   const box=(...x)=>{const d=el("div");d.append(...x);return d},checks=list=>box(...list.map(t=>{const d=el("div","check");d.append(el("span","mark","?"),el("span","",t));return d}));
   const STEPS=[
     [0,"You speak","Sound","Your voice, in Darija","Yaqin has just asked: \"Who told you to pay this?\" You answer in your own words. For now it's only sound.",()=>wave()],
-    [0,"The ears: Sirocco","Text","Sirocco writes the words","A speech model for Moroccan Darija, made by ai71. It gives one text. It doesn't tell us where it may be wrong, and that is the problem we work on.",()=>box(ar(r.text),el("p","soft",`"${r.english}"`))],
+    [0,"The ears: Sirocco","Text","Sirocco writes the words","A speech model for Arabic and its dialects, made by ai71. It writes one text, and can give one confidence score for the whole sentence. It doesn't point at the word that may be wrong, and that is the part we work on.",()=>box(ar(r.text),el("p","soft",`"${r.english}"`))],
     [1,"The mind: Yaqin","Meaning, and how sure","Yaqin picks a meaning and says how sure it is","This is the model we trained. It chooses from a fixed list, so it can't invent an answer. These are its real percentages for this sentence.",()=>box(...best.map((a,i)=>bar(name(a),p[a],pct(p[a]),!i)))],
     [1,"The doubt","Trust it, or ask again","Yaqin tries to prove itself wrong","It listens again to the same sound, slower and faster. For a number, it also checks a hidden key: the last two digits make the whole number divisible by 97. One failed check, and it asks you again.",()=>checks(["Do the 4 listens mean the same?","Is it at least 70% sure?","Is there a sound without a word?","For numbers: does the key fit?"])],
     [1,"The rules","A decision","Plain code decides, not the AI","The model never touches the money. Only one path lets a payment through: it's yours, and nobody told you to make it. Here somebody did, so the payment stays on hold.",()=>{const d=el("div");d.id="verdict";d.className="held";d.append(el("b","","The payment stays on hold"),el("span","","Somebody told them to pay. It could be a scam."));return d}],
